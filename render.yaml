@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: kaya-graph
+    runtime: docker
+    dockerfilePath: ./infra/render/Dockerfile
+    dockerContext: .
+    plan: free
+    region: oregon
+    healthCheckPath: /api/health
+    envVars:
+      - key: HYDRADB_TOKEN
+        generateValue: true
+      - key: KAYA_NAMESPACE
+        value: kaya_v2
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY_1
+        sync: false
