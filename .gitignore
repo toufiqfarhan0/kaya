@@ -1,0 +1,31 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+.vite/
+
+# Data & HydraDB local storage
+data/raw/
+data/cache/
+hydradb-data/
+*.kuzu
+*.sqlite
+*.db
+
+# 100x & Hallmark scratch/artifacts
+.100x/
+.hallmark/
