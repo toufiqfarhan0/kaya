@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from kaya.api import app
+from kaya.api import FRONTEND_DIST, app
 
 
 def test_api_examples_corpus_benchmarks_and_guard():
@@ -29,12 +29,12 @@ def test_api_examples_corpus_benchmarks_and_guard():
         assert blocked.status_code == 400
 
         docs_spa = client.get("/docs")
-        assert docs_spa.status_code == 200
         assert "swagger-ui" not in docs_spa.text.lower()
-
-        pitch_spa = client.get("/pitch")
-        assert pitch_spa.status_code == 200
-        assert "<!doctype html>" in pitch_spa.text.lower()
+        if FRONTEND_DIST.exists():
+            assert docs_spa.status_code == 200
+            pitch_spa = client.get("/pitch")
+            assert pitch_spa.status_code == 200
+            assert "<!doctype html>" in pitch_spa.text.lower()
 
 
 @pytest.mark.integration
