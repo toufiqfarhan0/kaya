@@ -67,20 +67,20 @@ class KayaGraphEngine:
         *,
         as_of: str | None = None,
         depth: int = 3,
-        k: int = 24,
-        budget_tokens: int = 5500,
+        k: int = 16,
+        budget_tokens: int = 4500,
+        include_answerability: bool = False,
     ) -> GraphQueryResult:
         t0 = time.perf_counter()
         years = sorted({int(y) for y in _YEAR_RE.findall(question)})
         hist_years = years[:-1] if (as_of is None and len(years) >= 2) else []
 
-        ans_task = self._graph.check_answerable(question, as_of=as_of, depth=depth)
         primary_task = self._graph.retrieve(
             question,
             strategy="ppr",
             depth=depth,
             k=k,
-            max_nodes=250,
+            max_nodes=120,
             budget_tokens=budget_tokens,
             seeds="embeddings",
             rerank="lexical",
@@ -94,8 +94,8 @@ class KayaGraphEngine:
             strategy="ppr",
             depth=depth,
             k=k,
-            max_nodes=200,
-            budget_tokens=4500,
+            max_nodes=100,
+            budget_tokens=4000,
             seeds="synonyms",
             rerank="lexical",
             skip_hubs=True,
@@ -107,9 +107,9 @@ class KayaGraphEngine:
                 question,
                 strategy="ppr",
                 depth=depth,
-                k=min(14, k),
-                max_nodes=140,
-                budget_tokens=3000,
+                k=min(10, k),
+                max_nodes=80,
+                budget_tokens=2500,
                 seeds="embeddings",
                 skip_hubs=True,
                 numbered=True,
@@ -118,11 +118,22 @@ class KayaGraphEngine:
             for y in hist_years
         ]
 
-        gathered = await asyncio.gather(ans_task, primary_task, lexical_task, *hist_tasks)
-        ans = gathered[0]
-        primary = gathered[1]
-        lexical_res = gathered[2]
-        historical_results = list(gathered[3:])
+        if include_answerability:
+            ans_task = self._graph.check_answerable(question, as_of=as_of, depth=min(depth, 2))
+            gathered = await asyncio.gather(ans_task, primary_task, lexical_task, *hist_tasks)
+            ans = gathered[0]
+            primary = gathered[1]
+            lexical_res = gathered[2]
+            historical_results = list(gathered[3:])
+            verdict = ans.verdict
+            missing_terms = tuple(ans.missing)
+        else:
+            gathered = await asyncio.gather(primary_task, lexical_task, *hist_tasks)
+            primary = gathered[0]
+            lexical_res = gathered[1]
+            historical_results = list(gathered[2:])
+            verdict = "pending"
+            missing_terms = ()
 
         # Interleave passages from semantic PPR, lexical/synonym PPR, and historical as_of walks
         all_results = [primary, lexical_res, *historical_results]
@@ -263,10 +274,18 @@ class KayaGraphEngine:
                 edge_lines.append(f"- [{status} {yr}] {e['from']} -[{e['type']}]-> {e['to']}{props}")
             context_parts.append("HYDRADB GRAPH PATHS:\n" + "\n".join(edge_lines))
 
+        if not include_answerability:
+            if sources and (edges_map or path_steps):
+                verdict = "answerable"
+            elif sources or nodes_map:
+                verdict = "partial"
+            else:
+                verdict = "not_answerable"
+
         retrieval_ms = (time.perf_counter() - t0) * 1000.0
         return GraphQueryResult(
-            answerability=ans.verdict,
-            missing_terms=tuple(ans.missing),
+            answerability=verdict,
+            missing_terms=missing_terms,
             context="\n\n".join(context_parts),
             retrieved_source_ids=tuple(sids),
             sources=sources,

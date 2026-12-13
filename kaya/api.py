@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import EVAL_RESULTS_DIR, ROOT_DIR, get_settings
-from .data import BenchmarkQuestion, FilingChunk, load_benchmark
+from .data import BenchmarkQuestion, FilingChunk, filter_cohort, load_benchmark
 from .db import FIN_SCHEMA, HydraHTTPClient, make_selfgraph
 from .graph_rag import KayaGraphEngine
 from .guard import UnsafeCypher, assert_read_only
@@ -30,6 +30,7 @@ class AppState:
     chunks: ClassVar[list[FilingChunk]] = []
     questions: ClassVar[list[BenchmarkQuestion]] = []
     vector_index: VectorIndex | None = None
+    graph_engine: KayaGraphEngine | None = None
     llm: KayaLLM | None = None
     cached_counts: ClassVar[dict] = {}
     cached_counts_ts: ClassVar[float] = 0.0
@@ -37,6 +38,14 @@ class AppState:
 
 
 state = AppState()
+
+
+async def _get_graph_engine() -> KayaGraphEngine:
+    if state.graph_engine is None:
+        engine = KayaGraphEngine(state.chunks)
+        await engine.__aenter__()
+        state.graph_engine = engine
+    return state.graph_engine
 
 
 async def _refresh_health_cache() -> None:
@@ -59,10 +68,24 @@ async def lifespan(app: FastAPI):
     chunks, questions, _ = load_benchmark()
     state.chunks = chunks
     state.questions = questions
-    state.vector_index = VectorIndex(chunks)
-    state.llm = KayaLLM()
-    await _refresh_health_cache()
+    state.vector_index = await asyncio.to_thread(VectorIndex, chunks)
+    try:
+        state.llm = KayaLLM()
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger(__name__).warning("LLM client disabled at startup: %s", exc)
+        state.llm = None
+    http_client = HydraHTTPClient()
+    state.cached_ready = await asyncio.to_thread(http_client.ready)
+    if state.cached_ready:
+        asyncio.create_task(_refresh_health_cache())
+        asyncio.create_task(_get_graph_engine())
     yield
+    if state.graph_engine is not None:
+        try:
+            await state.graph_engine.__aexit__(None, None, None)
+        except Exception as exc:  # noqa: BLE001
+            logging.getLogger(__name__).debug("Graph engine shutdown warning: %s", exc)
+        state.graph_engine = None
 
 
 app = FastAPI(
@@ -94,9 +117,8 @@ class CypherRequest(BaseModel):
 
 @app.get("/api/health")
 async def health():
-    if not state.cached_counts:
-        await _refresh_health_cache()
-    elif (time.monotonic() - state.cached_counts_ts) > 300.0:
+    if state.cached_counts_ts == 0.0 or (time.monotonic() - state.cached_counts_ts) > 300.0:
+        state.cached_counts_ts = time.monotonic()
         asyncio.create_task(_refresh_health_cache())
     hydradb_ok = state.cached_ready
     counts = state.cached_counts
@@ -114,9 +136,11 @@ async def health():
 
 @app.get("/api/examples")
 def list_examples(limit: int = 12):
-    """Curated multi-hop examples spanning distinct tickers, 3-hop, cross-year, and cross-company chains."""
+    """Curated multi-hop examples over the 15-company cohort spanning 3-hop, cross-year, and cross-company chains."""
+    _, cohort_qs = filter_cohort(state.chunks, state.questions)
+    pool = cohort_qs or state.questions
     prioritized = sorted(
-        state.questions,
+        pool,
         key=lambda q: (
             0 if q.document_relationship == "inter_document_cross_company" else 1 if q.document_relationship == "inter_document_same_company" else 2,
             -q.hop_count,
@@ -159,7 +183,11 @@ def list_examples(limit: int = 12):
 
 
 async def _safe_llm_answer(question: str, context: str):
-    assert state.llm is not None
+    if state.llm is None:
+        raise HTTPException(
+            status_code=503,
+            detail="GEMINI_API_KEY is not configured; set it in .env or Render env vars for live synthesis.",
+        )
     try:
         return await asyncio.to_thread(state.llm.answer, question, context)
     except LLMRateLimitError as exc:
@@ -173,14 +201,14 @@ async def _safe_llm_answer(question: str, context: str):
 
 @app.post("/api/query")
 async def run_query(req: QueryRequest):
-    if state.vector_index is None or state.llm is None:
+    if state.vector_index is None:
         raise HTTPException(status_code=503, detail="Backend still initializing")
 
     out: dict = {"question": req.question, "as_of": req.as_of}
 
     async def _run_kaya_arm() -> dict:
-        async with KayaGraphEngine(state.chunks) as engine:
-            gres = await engine.retrieve_evidence(req.question, as_of=req.as_of)
+        engine = await _get_graph_engine()
+        gres = await engine.retrieve_evidence(req.question, as_of=req.as_of, include_answerability=False)
         if gres.answerability == "not_answerable" and not gres.sources:
             return {
                 "answer": "Insufficient evidence in the ingested S&P 10-K graph to verify this claim.",

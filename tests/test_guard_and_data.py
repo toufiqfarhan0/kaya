@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from kaya.data import make_source_id, parse_filing_meta
+from kaya.data import COHORT_TICKERS, filter_cohort, load_benchmark, make_source_id, parse_filing_meta
 from kaya.guard import UnsafeCypher, assert_read_only, check, is_read_only
 
 
@@ -25,3 +25,14 @@ def test_parse_filing_meta_extracts_ticker_and_year() -> None:
     assert parse_filing_meta("XOM_10k_2022.pdf") == ("XOM", 2022)
     assert parse_filing_meta("GS_10k_2024.pdf") == ("GS", 2024)
     assert make_source_id("GS_10k_2024.pdf", "page_21", "chunk_1") == "GS_10k_2024.pdf#page_21#chunk_1"
+
+
+def test_cohort_tickers_diversity_and_filter() -> None:
+    assert len(COHORT_TICKERS) == 15
+    assert "GS" in COHORT_TICKERS and "NVDA" in COHORT_TICKERS and "XOM" in COHORT_TICKERS
+    chunks, questions, _ = load_benchmark()
+    cohort_chunks, cohort_questions = filter_cohort(chunks, questions)
+    assert len(cohort_chunks) == 316
+    assert len(cohort_questions) == 208
+    cohort_sids = {c.source_id for c in cohort_chunks}
+    assert all(all(sid in cohort_sids for sid in q.gold_source_ids) for q in cohort_questions)

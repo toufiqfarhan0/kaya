@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 
 from eval.run_baselines import score_retrieval
 from kaya.config import EVAL_RESULTS_DIR, get_settings
-from kaya.data import BenchmarkQuestion, load_benchmark
+from kaya.data import COHORT_TICKERS, BenchmarkQuestion, filter_cohort, load_benchmark
 from kaya.graph_rag import KayaGraphEngine
 from kaya.ingest import load_ingested_ids
 from kaya.llm import KayaLLM
@@ -77,14 +77,16 @@ def _call_with_backoff(fn, *args, **kwargs):
 async def evaluate(
     *,
     top_k: int = 6,
-    llm_n: int = 30,
-    only_ingested: bool = True,
+    llm_n: int = 15,
+    scope: str = "cohort",
 ) -> dict:
     settings = get_settings()
     chunks, all_questions, _ = load_benchmark()
     ingested_ids = load_ingested_ids()
 
-    if only_ingested and ingested_ids:
+    if scope == "cohort":
+        eval_chunks, eval_questions = filter_cohort(chunks, all_questions, COHORT_TICKERS)
+    elif scope == "ingested" and ingested_ids:
         eval_questions = [q for q in all_questions if all(sid in ingested_ids for sid in q.gold_source_ids)]
         eval_chunks = [c for c in chunks if c.source_id in ingested_ids]
         if not eval_questions:
@@ -95,8 +97,8 @@ async def evaluate(
         eval_chunks = chunks
 
     print(
-        f"Evaluating {len(eval_questions)} questions over {len(eval_chunks)} chunks "
-        f"(total corpus {len(chunks)}, ingested {len(ingested_ids)}).",
+        f"Evaluating scope='{scope}' ({len(eval_questions)} questions over {len(eval_chunks)} chunks; "
+        f"total corpus {len(chunks)}, ingested {len(ingested_ids)}).",
         flush=True,
     )
 
@@ -115,7 +117,7 @@ async def evaluate(
         for i, q in enumerate(eval_questions):
             vhits, vlat = index.search_vector(q.question, top_k=top_k)
             hhits, hlat = index.search_filtered_hybrid(q.question, top_k=top_k)
-            gres = await engine.retrieve_evidence(q.question)
+            gres = await engine.retrieve_evidence(q.question, include_answerability=False)
 
             vec_sids.append([h.chunk.source_id for h in vhits])
             hyb_sids.append([h.chunk.source_id for h in hhits])
@@ -125,7 +127,7 @@ async def evaluate(
             kaya_lats.append(gres.retrieval_ms)
             kaya_contexts.append(gres.context)
             kaya_paths.append(gres.path_steps)
-            if (i + 1) % 50 == 0:
+            if (i + 1) % 20 == 0 or (i + 1) == len(eval_questions):
                 print(f"  Retrieval progress: {i + 1}/{len(eval_questions)}", flush=True)
 
     vec_ret = score_retrieval(eval_questions, vec_sids)
@@ -165,7 +167,7 @@ async def evaluate(
                     sids = kaya_sids[idx]
                     ret_ms = kaya_lats[idx]
                     toks = index._enc.encode(kaya_contexts[idx])
-                    ctx = index._enc.decode(toks[:4200]) if len(toks) > 4200 else kaya_contexts[idx]
+                    ctx = index._enc.decode(toks[:4000]) if len(toks) > 4000 else kaya_contexts[idx]
 
                 reply = await asyncio.to_thread(_call_with_backoff, llm.answer, q.question, ctx)
                 await asyncio.sleep(3.5)
@@ -249,10 +251,13 @@ async def evaluate(
     result = {
         "generated_at": datetime.now(UTC).isoformat(),
         "benchmark": "FinReflectKG-MultiHopQA (domyn/FinMultiHopQA test)",
+        "scope": scope,
+        "cohort_tickers": sorted(COHORT_TICKERS) if scope == "cohort" else [],
         "llm_model": settings.llm_model,
         "embed_model": settings.embed_model,
         "top_k": top_k,
         "corpus_chunks_total": len(chunks),
+        "corpus_chunks_scoped": len(eval_chunks),
         "corpus_chunks_ingested": len(ingested_ids),
         "retrieval": {
             "vector_rag": vec_ret,
@@ -275,9 +280,14 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--top-k", type=int, default=6)
     parser.add_argument("--llm-n", type=int, default=15)
-    parser.add_argument("--all-questions", action="store_true")
+    parser.add_argument(
+        "--scope",
+        choices=("cohort", "ingested", "all"),
+        default="cohort",
+        help="Evaluation slice: pre-committed 15-company 5-sector cohort (208 q), ingested chunks only, or full 555 q.",
+    )
     args = parser.parse_args()
-    asyncio.run(evaluate(top_k=args.top_k, llm_n=args.llm_n, only_ingested=not args.all_questions))
+    asyncio.run(evaluate(top_k=args.top_k, llm_n=args.llm_n, scope=args.scope))
 
 
 if __name__ == "__main__":

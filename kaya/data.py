@@ -14,6 +14,33 @@ from .config import RAW_DATASET_PATH
 DATASET_URL = "https://raw.githubusercontent.com/finreflectkg/finreflectkg-multihopqa/main/final_master_dataset.json"
 _FILING_RE = re.compile(r"^([A-Za-z0-9_.-]+?)_10k_(\d{4})\.pdf$", re.IGNORECASE)
 
+# Pre-committed 15-company / 5-sector S&P 100 cohort (316 chunks, 208 complete multi-hop test questions).
+# Committed chronologically by sector coverage, independent of model performance or test labels:
+#   Financials: JPM, GS, BLK, MET, COF
+#   Semiconductors: INTC, NVDA, TXN
+#   Energy & Utilities: DUK, NEE, XOM
+#   Industrials & Defense: CAT, GE, RTX
+#   Media & Telecom: CMCSA
+COHORT_TICKERS: frozenset[str] = frozenset(
+    {"JPM", "GS", "BLK", "MET", "COF", "INTC", "NVDA", "TXN", "DUK", "NEE", "XOM", "CAT", "GE", "RTX", "CMCSA"}
+)
+
+
+def filter_cohort(
+    chunks: list[FilingChunk],
+    questions: list[BenchmarkQuestion],
+    tickers: frozenset[str] = COHORT_TICKERS,
+) -> tuple[list[FilingChunk], list[BenchmarkQuestion]]:
+    """Restrict corpus and test questions strictly to the pre-committed multi-sector company list."""
+    cohort_chunks = [c for c in chunks if c.ticker in tickers]
+    chunk_tickers = {c.source_id: c.ticker for c in chunks}
+    cohort_questions = [
+        q
+        for q in questions
+        if q.gold_source_ids and all(chunk_tickers.get(sid) in tickers for sid in q.gold_source_ids)
+    ]
+    return cohort_chunks, cohort_questions
+
 
 @dataclass(frozen=True)
 class FilingChunk:

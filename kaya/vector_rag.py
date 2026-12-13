@@ -8,10 +8,10 @@ from dataclasses import dataclass
 
 import numpy as np
 import tiktoken
-from fastembed import TextEmbedding
 
 from .config import DATA_DIR, get_settings
 from .data import FilingChunk
+from .db import get_local_embedder
 from .text import BM25
 
 _YEAR_RE = re.compile(r"\b(202[0-5])\b")
@@ -29,7 +29,7 @@ class VectorIndex:
     def __init__(self, chunks: list[FilingChunk], embed_model: str | None = None):
         self.chunks = chunks
         self.embed_model_name = embed_model or get_settings().embed_model
-        self._embedder: TextEmbedding | None = None
+        self._embedder = None
         self.embeddings = self._load_or_compute_embeddings()
         self.bm25 = BM25()
         for i, c in enumerate(chunks):
@@ -38,9 +38,9 @@ class VectorIndex:
         self._enc = tiktoken.get_encoding("o200k_base")
 
     @property
-    def embedder(self) -> TextEmbedding:
+    def embedder(self):
         if self._embedder is None:
-            self._embedder = TextEmbedding(model_name=self.embed_model_name)
+            self._embedder = get_local_embedder(self.embed_model_name)._get_model()
         return self._embedder
 
     def _load_or_compute_embeddings(self) -> np.ndarray:

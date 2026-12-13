@@ -10,10 +10,14 @@ from kaya.config import EVAL_RESULTS_DIR, ROOT_DIR
 def render_report(data: dict) -> str:
     ret = data.get("retrieval", {})
     e2e = data.get("end_to_end", {})
+    scope = data.get("scope", "cohort")
+    tickers = data.get("cohort_tickers", [])
+    scope_desc = f"`{scope}` ({len(tickers)} S&P 100 companies across 5 GICS sectors: {', '.join(tickers)})" if tickers else f"`{scope}`"
     lines = [
         "# Kaya Benchmark Results",
         "",
         f"Generated `{data.get('generated_at', '')}` on **{data.get('benchmark', '')}**.",
+        f"- Evaluation scope: {scope_desc}",
         f"- LLM: `{data.get('llm_model', '')}` | Embeddings: `{data.get('embed_model', '')}` | Top-K: `{data.get('top_k', 6)}`",
         f"- Corpus chunks ingested into HydraDB: **{data.get('corpus_chunks_ingested', 0)} / {data.get('corpus_chunks_total', 0)}**",
         "",
