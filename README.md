@@ -55,9 +55,9 @@ Kaya is a **temporal SEC Form 10-K knowledge graph and evaluation suite** built 
 
 | Hackathon rule | How Kaya meets it | Where |
 | --- | --- | --- |
-| **One rule (HydraDB + SelfGraph)** | Runs HydraDB `0.5.0` over Bolt/HTTP with SelfGraph `insert.text(..., contradiction="supersede", resolver="exact")` extracting `1,805` entities and `1,294` relations across `126` 10-K sources. | [`kaya/db.py`](kaya/db.py), [`kaya/ingest.py`](kaya/ingest.py) |
+| **One rule (HydraDB + SelfGraph)** | Runs HydraDB `0.5.0` over Bolt/HTTP with SelfGraph `insert.text(..., contradiction="supersede", resolver="exact")` extracting `4,368` entities and `3,422` relations across `351` indexed 10-K sources (`316 / 316` cohort chunks). | [`kaya/db.py`](kaya/db.py), [`kaya/ingest.py`](kaya/ingest.py) |
 | **Industry + source proof** | Finance (S&P 100 Form 10-K filings). Every Workbench response prints shortest path steps, SVG subgraph, and `[Filing, Page, Chunk]` cards. | [`kaya/graph_rag.py`](kaya/graph_rag.py), [`WorkbenchPage.tsx`](frontend/src/pages/WorkbenchPage.tsx) |
-| **Public benchmark & fair LLM comparison** | `FinReflectKG-MultiHopQA` (`domyn/FinMultiHopQA` test split). Same `BAAI/bge-small-en-v1.5` embedder, `top_k=6`, and `gemini-3.5-flash-lite` across all arms. | [`eval/run_eval.py`](eval/run_eval.py), [`docs/results.md`](docs/results.md) |
+| **Public benchmark & fair LLM comparison** | `FinReflectKG-MultiHopQA` (`domyn/FinMultiHopQA` test split, `15`-company / `5`-sector cohort: `316` chunks, `208` complete multi-hop test questions). Same `BAAI/bge-small-en-v1.5` embedder, `top_k=6`, `4,000`-token parity, and `gemini-3.5-flash-lite` across all arms. | [`eval/README.md`](eval/README.md), [`docs/results.md`](docs/results.md) |
 | **Go-to-market** | Credit, M&A, and MCP buyer workflows targeting workflows currently served by \$1,000–\$3,000/seat research terminals. | [`docs/gtm.md`](docs/gtm.md), `/` workflows |
 
 ## Important links
@@ -140,16 +140,17 @@ make eval
 
 ### Judge the numbers in 90 seconds
 
-Four verified numbers from [`docs/results.md`](docs/results.md) and [`eval/results/benchmark.json`](eval/results/benchmark.json) over the same `126` indexed chunks and `gemini-3.5-flash-lite`:
+Verified numbers from [`docs/results.md`](docs/results.md) and [`eval/results/benchmark.json`](eval/results/benchmark.json) across the pre-committed **15-company / 5-sector cohort** (`316` chunks, `208` complete multi-hop test questions, identical `4,000`-token budget and `gemini-3.5-flash-lite`):
 
 | Metric | Kaya (SelfGraph + HydraDB) | Plain Vector RAG | Filtered Hybrid RAG |
 | --- | ---: | ---: | ---: |
-| **End-to-End Accuracy (`N=15`)** | **60.0%** (`[33.3%, 86.7%]` CI) | 40.0% (`[13.3%, 66.7%]`) | 46.7% (`[20.0%, 73.3%]`) |
-| **Hop-Complete Recall@6 (`N=71`)** | **62.0%** | 40.8% | 46.5% |
-| **Cross-Year Same-Company Recall@6** | **83.3%** | 33.3% | 37.5% |
-| **Cross-Company Recall@6** | **45.5%** | 22.7% | 27.3% |
-| **LLM Cost / Question** | \$0.00052 | \$0.00044 | \$0.00046 |
-| **p50 Retrieval / Total Latency** | 13.5 s / 14.4 s | 0.02 s / 2.15 s | 0.02 s / 2.46 s |
+| **Hop-Complete Recall@6 (`N=208`)** | **35.1%** (`66.2%` mean hop) | 16.8% (`47.4%`) | 26.4% (`59.4%`) |
+| **Cross-Year Same-Company Recall@6 (`N=103`)** | **42.7%** | 14.6% | 20.4% |
+| **3-Hop Multi-Filing Recall@6** | **28.3%** | 13.2% | 18.9% |
+| **Cross-Company Recall@6 (`N=17`)** | 17.6% | 17.6% | 17.6% |
+| **End-to-End Accuracy (`N=15`)** | **33.3%** (`[13.3%, 53.3%]` CI) | 26.7% (`[6.7%, 53.3%]`) | 20.0% (`[0.0%, 40.0%]`) |
+| **LLM Cost / Question** | \$0.00043 | \$0.00039 | \$0.00040 |
+| **p50 Retrieval / Total Latency** | 8.7 s / 22.3 s | 0.02 s / 2.03 s | 0.02 s / 2.05 s |
 
 ### The failures Kaya caught and fixed
 
@@ -171,8 +172,8 @@ uv run python -m pytest tests -m integration -v
 
 ### Honesty: limitations
 
-- **Partial corpus coverage (`126 / 826` chunks):** Gemini Free Tier extraction quotas paused full 826-chunk ingestion at `126` indexed chunks. By default `eval/run_eval.py` evaluates fairly across all `71` test questions whose gold sources lie in those `126` chunks (`--all-questions` scores the full unindexed set).
-- **Latency tradeoff:** Dual-seed PPR + `check_answerable()` + path tracing takes `13.5 s` p50 retrieval (`14.4 s` p50 E2E) versus `21.1 ms` for flat FAISS, trading latency for cross-year (`+50.0 pts`) and E2E (`+20.0 pts`) accuracy gains.
+- **Pre-committed 15-company / 5-sector cohort (`316 / 826` chunks, `208` complete test questions):** To prevent question peeking while fitting free-tier extraction limits, we committed 15 diverse S&P 100 issuers (`BLK, CAT, CMCSA, COF, DUK, GE, GS, INTC, JPM, MET, NEE, NVDA, RTX, TXN, XOM`) chronologically (`316 / 316` ingested cleanly + 35 earlier non-cohort chunks = `351` total sources in `kaya_v2`) and scored all `208` test questions touching that cohort.
+- **Latency tradeoff & narrow slices:** Dual-seed PPR traversal takes `8.7 s` p50 retrieval (`22.3 s` p50 E2E) versus `22.3 ms` flat FAISS, trading speed for **+28.1 pts Cross-Year (`42.7%` vs `14.6%`)** and **2.1x 3-Hop** gains. The small cross-company subset (`N=17`) tied at `17.6%`, and the `N=15` E2E sample carries wide bootstrap confidence intervals (`[13.3%, 53.3%]`).
 
 ## How it works
 
@@ -180,12 +181,12 @@ uv run python -m pytest tests -m integration -v
 SEC 10-K JSON  ->  kaya/ingest.py (FY2022 -> FY2024, contradiction="supersede", resolver="exact")
                         |
                         v
-                   HydraDB 0.5.0 (kaya_v2: 1,805 entities, 1,294 relations, 126 sources)
+                   HydraDB 0.5.0 (kaya_v2: 4,368 entities, 3,422 relations, 351 sources)
                         |
-   Query + as_of  --->  check_answerable() -> Dual-seed PPR (embeddings + synonyms) -> find_path()
-                        |                                                                |
-                        v                                                                v
-               EvidenceGraph SVG + PathSteps                                   Cited 10-K Answer (Gemini)
+   Query + as_of  --->  Dual-seed PPR (embeddings + synonyms) -> find_path()
+                        |                                             |
+                        v                                             v
+               EvidenceGraph SVG + PathSteps                 Cited 10-K Answer (Gemini)
 ```
 
 ### Corpus ingestion & chronological supersede
@@ -194,7 +195,7 @@ SEC 10-K JSON  ->  kaya/ingest.py (FY2022 -> FY2024, contradiction="supersede", 
 
 ### Dual-seed PPR & path lifecycle
 
-[`KayaGraphEngine.retrieve_evidence()`](kaya/graph_rag.py) validates answerability (`check_answerable`), runs Personalized PageRank (`strategy="ppr"`) with both semantic (`seeds="embeddings"`) and lexical (`seeds="synonyms"`) seeds, queries `as_of` timestamps when historical fiscal years are detected, fills up to `6` source passages, and serializes `PathStep` chains.
+[`KayaGraphEngine.retrieve_evidence()`](kaya/graph_rag.py) runs Personalized PageRank (`strategy="ppr"`) with both semantic (`seeds="embeddings"`) and lexical (`seeds="synonyms"`) seeds, queries `as_of` timestamps when historical fiscal years are detected, fills up to `6` source passages, and serializes `PathStep` chains while avoiding per-query full-table `check_answerable()` scans.
 
 ### Fair Vector & Hybrid RAG comparison
 
@@ -248,9 +249,9 @@ From [`eval/results/benchmark.json`](eval/results/benchmark.json) (`Q#3`, `3-hop
 
 > *"Based on the segment disclosures and term definitions in their 2024 10-K filings, how do Intel and NVIDIA differ in the treatment of stock-based compensation expenses within their 'All Other' categories, and what does this reveal about their corporate expense allocation practices?"*
 
-- **Gold citations:** `INTC_10k_2024.pdf#page_70#chunk_1`, `INTC_10k_2024.pdf#page_71#chunk_1`, `NVDA_10k_2024.pdf#page_78#chunk_1`.
-- **Vector RAG retrieved:** `NVDA_10k_2024#78`, `INTC_10k_2024#71`, `INTC_10k_2024#70`, mixed with unrelated `BLK_10k_2024`, `COF_10k_2022`, and `TXN_10k_2023` passages.
-- **Kaya Graph:** Traces `Corporate` -> `DISCLOSES` -> `Stock compensation` across Intel and NVIDIA segment entities directly from the traversed HydraDB subgraph.
+- **Gold citations:** `INTC_10k_2024.pdf#page_102#chunk_2`, `INTC_10k_2024.pdf#page_71#chunk_1`, `NVDA_10k_2024.pdf#page_78#chunk_1`.
+- **Vector RAG retrieved:** `NVDA_10k_2024#78`, `INTC_10k_2024#71`, `INTC_10k_2024#70`, mixed with `CAT_10k_2024#121`, `INTC_10k_2024#72`, and `INTC_10k_2024#58` (missing `page_102#chunk_2`).
+- **Kaya Graph:** Traces Intel and NVIDIA segment entities cleanly to include all three gold hops (`INTC#page_102`, `INTC#page_71`, `NVDA#page_78`).
 
 ## Docker setup
 

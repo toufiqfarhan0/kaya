@@ -10,19 +10,23 @@ Notes recorded while integrating SelfGraph (`kaya/db.py`, `kaya/ingest.py`, `kay
    - Fix: isolated a clean namespace (`kaya_v2`), enabled `resolver="exact"`, excluded generic corporate noun phrases from aliases, and attached local `BAAI/bge-small-en-v1.5` node vectors (`LocalBGEEmbedder` in `kaya/db.py`).
 
 2. Embedding-only seeds miss short ticker symbols during PPR retrieval.
-   - Queries naming short tickers (`GS`, `JPM`, `INTC`, `NVDA`) or exact regulatory abbreviations sometimes lost lexical precision when using semantic seeds alone.
-   - Fix: run dual-seed Personalized PageRank in `KayaGraphEngine.retrieve_evidence()` pairing `seeds="embeddings"` with `seeds="synonyms"`, `rerank="lexical"`, and `budget_tokens=5500`.
+   - Queries naming short tickers (`GS`, `JPM`, `INTC`, `NVDA`) or exact regulatory abbreviations lost lexical precision when using semantic seeds alone.
+   - Fix: run dual-seed Personalized PageRank in `KayaGraphEngine.retrieve_evidence()` pairing `seeds="embeddings"` with `seeds="synonyms"`, `rerank="lexical"`.
 
-3. `PathStep` endpoint fields on SelfGraph responses.
+3. `check_answerable()` triggers a `70.1s` `AllVertexScan` per query on HydraDB `0.5.0`.
+   - `selfgraph.retrieval.check_answerable` uses a fast `seed_candidates` path only when the backend store implements `seed_candidates` (`selfgraph/retrieval.py:2681`). Because `selfgraph.stores.hydradb` omits `seed_candidates`, every `check_answerable()` call falls back to `scan_entities` + `scan_relations` (`AllVertexScan`) across all `4,368` nodes and `3,422` relations (`70,142 ms` vs `6,416 ms` measured identically on question #1).
+   - Fix: reuse a single persistent warmed `KayaGraphEngine` session inside FastAPI lifespan (`kaya/api.py`), default `include_answerability=False` in `retrieve_evidence()` while computing coverage deterministically from traversed subgraph entities/sources (`<1 ms`), and reserve standalone `check_answerable()` for explicit MCP diagnostic calls.
+
+4. `PathStep` endpoint fields on SelfGraph responses.
    - `selfgraph.models.PathStep` exposes connected entities through `step.relation.from_entity` and `step.relation.to_entity`, not attributes directly on `step`.
    - Fix: updated `_serialize_paths()` in `kaya/graph_rag.py` to read `step.relation.from_entity` and `step.relation.to_entity` defensively.
 
-4. Passage ordering inside LLM synthesis context.
+5. Passage ordering inside LLM synthesis context.
    - Placing long graph edge dumps before raw 10-K text excerpts caused token truncation to drop numerical footnote details on 3-hop answers.
-   - Fix: emit `VERIFIED 10-K SOURCES:` first (up to six chunks) followed by a compact 10-line `HYDRADB GRAPH PATHS:` summary.
+   - Fix: emit `VERIFIED 10-K SOURCES:` first (up to six chunks, strict `4,000`-token parity across baselines) followed by a compact 10-line `HYDRADB GRAPH PATHS:` summary.
 
 ## Operational facts verified against `kaya-hydradb-1`
 
 - HydraDB `0.5.0` listens on Bolt (`127.0.0.1:7687`), HTTP query API (`127.0.0.1:8443`), and health/admin (`127.0.0.1:9090`).
 - Read-only Cypher endpoints (`/api/cypher` and MCP `cypher`) pass all user queries through `kaya/guard.py`, rejecting write keywords (`CREATE`, `MERGE`, `DELETE`, `SET`, `DROP`, `REMOVE`) and semicolon-chained statements before execution.
-- Live persisted state in namespace `kaya_v2`: `1,805` entity nodes, `1,294` typed relations, and `126` indexed source chunks from `FY2022–FY2024`.
+- Live persisted state in namespace `kaya_v2`: `4,368` entity nodes, `3,422` typed relations, and `351` source chunks (`316 / 316` of the pre-committed 15-company, 5-sector cohort from `FY2022–FY2024`).

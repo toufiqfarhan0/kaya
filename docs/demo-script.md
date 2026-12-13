@@ -6,7 +6,7 @@ Record `http://127.0.0.1:8000` at 1080p after `eval.run_eval` and `eval.report` 
 
 ### 0:00 to 0:40 — The problem (where Vector RAG breaks)
 - **On screen:** Start on `/` Overview, scroll to `#scans` (`make eval` ledger) and open `/benchmarks`.
-- **Voiceover:** *"Plain vector search finds passages that look similar by cosine similarity. In S&P 100 Form 10-K filings, boilerplate phrases collapse companies together and 2024 amendments blend with retired 2022 bridge loans. Over the same `126` indexed chunks and the exact same `gemini-3.5-flash-lite` model (`N=71`), Plain Vector RAG scores 40.0% end-to-end and only 33.3% cross-year recall, while Kaya hits 60.0% E2E and 83.3% cross-year recall."*
+- **Voiceover:** *"Plain vector search finds passages that look similar by cosine similarity. In S&P 100 Form 10-K filings, boilerplate phrases collapse companies together and 2024 amendments blend with retired 2022 disclosures. Across our pre-committed 15-company / 5-sector cohort (`316` chunks, `208` complete multi-hop test questions, identical `4,000`-token budget and `gemini-3.5-flash-lite`), Plain Vector RAG scores 16.8% hop-complete Recall@6 (`14.6%` cross-year), while Kaya hits 35.1% Recall@6 and 42.7% cross-year (`33.3%` vs `26.7%` E2E)."*
 
 ### 0:40 to 1:35 — What SelfGraph and HydraDB do together (Live Workbench proof)
 - **On screen:** Navigate to `/workbench`, pick `INTC / NVDA` (`3-hop`) or `GS / JPM` (`3-hop`), and click **Compare Kaya vs Vector RAG**.

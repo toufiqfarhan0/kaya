@@ -15,4 +15,4 @@ Kaya indexes Form 10-K filings chronologically with **SelfGraph** into **HydraDB
 
 ## Evidence & numbers
 
-All retrieval recall, accuracy, token cost, and latency numbers come directly from [docs/results.md](file:///C:/Users/toufi/Desktop/kaya/docs/results.md) and [eval/results/benchmark.json](file:///C:/Users/toufi/Desktop/kaya/eval/results/benchmark.json) (`FinReflectKG-MultiHopQA`, `domyn/FinMultiHopQA` official test split, same `BAAI/bge-small-en-v1.5` embedder and `gemini-3.5-flash-lite` across all arms).
+All retrieval recall, accuracy, token cost, and latency numbers come directly from [docs/results.md](results.md) and [eval/results/benchmark.json](../eval/results/benchmark.json) (`FinReflectKG-MultiHopQA`, `domyn/FinMultiHopQA` official test split, same `BAAI/bge-small-en-v1.5` embedder and `gemini-3.5-flash-lite` across all arms).
