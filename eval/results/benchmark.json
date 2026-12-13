@@ -1,0 +1,1091 @@
+{
+  "generated_at": "2026-12-13T14:35:48.932936+00:00",
+  "benchmark": "FinReflectKG-MultiHopQA (domyn/FinMultiHopQA test)",
+  "llm_model": "gemini-3.5-flash-lite",
+  "embed_model": "BAAI/bge-small-en-v1.5",
+  "top_k": 6,
+  "corpus_chunks_total": 826,
+  "corpus_chunks_ingested": 126,
+  "retrieval": {
+    "vector_rag": {
+      "n": 71,
+      "hop_complete_recall": 0.4085,
+      "mean_hop_recall": 0.7254,
+      "by_relationship": {
+        "inter_document_cross_company": 0.2273,
+        "inter_document_same_company": 0.3333,
+        "intra_document": 0.64
+      },
+      "by_hop_count": {
+        "2": 0.75,
+        "3": 0.3881
+      },
+      "p50_retrieval_ms": 21.08,
+      "p95_retrieval_ms": 33.92
+    },
+    "filtered_hybrid_rag": {
+      "n": 71,
+      "hop_complete_recall": 0.4648,
+      "mean_hop_recall": 0.7723,
+      "by_relationship": {
+        "inter_document_cross_company": 0.2727,
+        "inter_document_same_company": 0.375,
+        "intra_document": 0.72
+      },
+      "by_hop_count": {
+        "2": 0.75,
+        "3": 0.4478
+      },
+      "p50_retrieval_ms": 16.34,
+      "p95_retrieval_ms": 24.22
+    },
+    "kaya_graph": {
+      "n": 71,
+      "hop_complete_recall": 0.6197,
+      "mean_hop_recall": 0.8357,
+      "by_relationship": {
+        "inter_document_cross_company": 0.4545,
+        "inter_document_same_company": 0.8333,
+        "intra_document": 0.56
+      },
+      "by_hop_count": {
+        "2": 1.0,
+        "3": 0.597
+      },
+      "p50_retrieval_ms": 13457.22,
+      "p95_retrieval_ms": 16984.29
+    }
+  },
+  "end_to_end": {
+    "vector_rag": {
+      "n": 15,
+      "correct": 6,
+      "partial": 3,
+      "wrong": 6,
+      "accuracy": 0.4,
+      "mean_score": 0.5,
+      "accuracy_ci": [
+        0.1333,
+        0.6667
+      ],
+      "mean_cost_usd": 0.00044,
+      "p50_total_ms": 2149.0,
+      "p95_total_ms": 3052.8
+    },
+    "filtered_hybrid_rag": {
+      "n": 15,
+      "correct": 7,
+      "partial": 4,
+      "wrong": 4,
+      "accuracy": 0.4667,
+      "mean_score": 0.6,
+      "accuracy_ci": [
+        0.2,
+        0.7333
+      ],
+      "mean_cost_usd": 0.000461,
+      "p50_total_ms": 2463.4,
+      "p95_total_ms": 3173.0
+    },
+    "kaya_graph": {
+      "n": 15,
+      "correct": 9,
+      "partial": 4,
+      "wrong": 2,
+      "accuracy": 0.6,
+      "mean_score": 0.7333,
+      "accuracy_ci": [
+        0.3333,
+        0.8667
+      ],
+      "mean_cost_usd": 0.000518,
+      "p50_total_ms": 14430.2,
+      "p95_total_ms": 19047.1
+    }
+  },
+  "showcase_wins": [
+    {
+      "question_id": 3,
+      "question": "Based on the segment disclosures and term definitions in their 2024 10-K filings, how do Intel and NVIDIA differ in the treatment of stock-based compensation expenses within their 'All Other' categories, and what does this reveal about their corporate expense allocation practices?",
+      "hop_count": 3,
+      "document_relationship": "inter_document_cross_company",
+      "vector_retrieved": [
+        "NVDA_10k_2024.pdf#page_78#chunk_1",
+        "INTC_10k_2024.pdf#page_71#chunk_1",
+        "INTC_10k_2024.pdf#page_70#chunk_1",
+        "BLK_10k_2024.pdf#page_57#chunk_2",
+        "COF_10k_2022.pdf#page_226#chunk_1",
+        "MET_10k_2024.pdf#page_11#chunk_3"
+      ],
+      "kaya_retrieved": [
+        "INTC_10k_2024.pdf#page_102#chunk_2",
+        "INTC_10k_2024.pdf#page_71#chunk_1",
+        "NVDA_10k_2024.pdf#page_78#chunk_1",
+        "COF_10k_2022.pdf#page_226#chunk_1",
+        "TXN_10k_2023.pdf#page_30#chunk_1",
+        "GS_10k_2024.pdf#page_65#chunk_1"
+      ],
+      "gold_sources": [
+        "INTC_10k_2024.pdf#page_102#chunk_2",
+        "INTC_10k_2024.pdf#page_71#chunk_1",
+        "NVDA_10k_2024.pdf#page_78#chunk_1"
+      ],
+      "path_steps": []
+    },
+    {
+      "question_id": 10,
+      "question": "What was the total operating profit contribution from the Embedded Processing and Other segments in 2022 compared to 2023, considering that the Other segment includes restructuring charges and gains/losses from other activities as disclosed in the prior year's filing?",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "vector_retrieved": [
+        "TXN_10k_2024.pdf#page_4#chunk_1",
+        "CAT_10k_2023.pdf#page_120#chunk_2",
+        "TXN_10k_2023.pdf#page_30#chunk_1",
+        "CAT_10k_2024.pdf#page_123#chunk_2",
+        "TXN_10k_2022.pdf#page_6#chunk_1",
+        "TXN_10k_2024.pdf#page_31#chunk_3"
+      ],
+      "kaya_retrieved": [
+        "TXN_10k_2024.pdf#page_31#chunk_1",
+        "TXN_10k_2022.pdf#page_6#chunk_1",
+        "TXN_10k_2024.pdf#page_31#chunk_3",
+        "GE_10k_2022.pdf#page_92#chunk_1",
+        "INTC_10k_2024.pdf#page_71#chunk_1",
+        "TXN_10k_2023.pdf#page_30#chunk_1"
+      ],
+      "gold_sources": [
+        "TXN_10k_2024.pdf#page_31#chunk_3",
+        "TXN_10k_2024.pdf#page_31#chunk_1",
+        "TXN_10k_2022.pdf#page_6#chunk_1"
+      ],
+      "path_steps": []
+    },
+    {
+      "question_id": 12,
+      "question": "What is the credit exposure per employee in JPM's CIB segment related to First Republic's Wholesale credit portfolio, and how does the Federal Reserve's TLAC requirement influence the Firm's ability to manage this exposure?",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "vector_retrieved": [
+        "JPM_10k_2023.pdf#page_115#chunk_3",
+        "JPM_10k_2023.pdf#page_291#chunk_5",
+        "JPM_10k_2024.pdf#page_149#chunk_1",
+        "JPM_10k_2024.pdf#page_302#chunk_5",
+        "JPM_10k_2024.pdf#page_103#chunk_1",
+        "JPM_10k_2024.pdf#page_109#chunk_1"
+      ],
+      "kaya_retrieved": [
+        "JPM_10k_2023.pdf#page_115#chunk_3",
+        "JPM_10k_2023.pdf#page_4#chunk_4",
+        "JPM_10k_2024.pdf#page_10#chunk_4",
+        "JPM_10k_2023.pdf#page_291#chunk_5",
+        "JPM_10k_2024.pdf#page_270#chunk_2",
+        "JPM_10k_2024.pdf#page_108#chunk_1"
+      ],
+      "gold_sources": [
+        "JPM_10k_2024.pdf#page_108#chunk_1",
+        "JPM_10k_2023.pdf#page_115#chunk_3",
+        "JPM_10k_2023.pdf#page_4#chunk_4"
+      ],
+      "path_steps": []
+    },
+    {
+      "question_id": 13,
+      "question": "What is the minimum capital requirement JPMorgan Chase Bank, N.A. must maintain against its investment securities portfolio under Federal Reserve regulations, and how does Treasury and CIO's management of portfolio credit quality support this requirement?",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "vector_retrieved": [
+        "JPM_10k_2024.pdf#page_109#chunk_1",
+        "JPM_10k_2023.pdf#page_291#chunk_5",
+        "MS_10k_2023.pdf#page_135#chunk_5",
+        "COF_10k_2022.pdf#page_84#chunk_1",
+        "JPM_10k_2024.pdf#page_302#chunk_5",
+        "JPM_10k_2024.pdf#page_103#chunk_1"
+      ],
+      "kaya_retrieved": [
+        "JPM_10k_2023.pdf#page_291#chunk_5",
+        "JPM_10k_2024.pdf#page_103#chunk_1",
+        "JPM_10k_2024.pdf#page_302#chunk_3",
+        "JPM_10k_2024.pdf#page_92#chunk_1",
+        "JPM_10k_2024.pdf#page_109#chunk_1",
+        "BK_10k_2024.pdf#page_7#chunk_1"
+      ],
+      "gold_sources": [
+        "JPM_10k_2023.pdf#page_291#chunk_5",
+        "JPM_10k_2024.pdf#page_92#chunk_1"
+      ],
+      "path_steps": []
+    },
+    {
+      "question_id": 18,
+      "question": "What was the combined depreciation expense for the Construction Industries and Financial Products segments in 2021, and how did their total asset base compare to these expenses relative to external sales generated during the same period?",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "vector_retrieved": [
+        "CAT_10k_2023.pdf#page_120#chunk_2",
+        "CAT_10k_2024.pdf#page_123#chunk_2",
+        "GD_10k_2023.pdf#page_82#chunk_2",
+        "EMR_10k_2024.pdf#page_75#chunk_1",
+        "CAT_10k_2022.pdf#page_135#chunk_4",
+        "CAT_10k_2024.pdf#page_35#chunk_2"
+      ],
+      "kaya_retrieved": [
+        "CAT_10k_2023.pdf#page_120#chunk_2",
+        "CAT_10k_2022.pdf#page_135#chunk_4",
+        "CAT_10k_2024.pdf#page_123#chunk_2",
+        "CAT_10k_2022.pdf#page_134#chunk_2",
+        "INTC_10k_2024.pdf#page_71#chunk_1",
+        "NEE_10k_2023.pdf#page_9#chunk_1"
+      ],
+      "gold_sources": [
+        "CAT_10k_2023.pdf#page_120#chunk_2",
+        "CAT_10k_2022.pdf#page_135#chunk_4",
+        "CAT_10k_2022.pdf#page_134#chunk_2"
+      ],
+      "path_steps": []
+    },
+    {
+      "question_id": 20,
+      "question": "What is the profit margin for the Aerospace segment in 2023, and how does its total R&D investment relate to its segment profit and revenue growth compared to 2022?",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "vector_retrieved": [
+        "GE_10k_2023.pdf#page_8#chunk_1",
+        "RTX_10k_2024.pdf#page_113#chunk_4",
+        "GE_10k_2023.pdf#page_23#chunk_2",
+        "RTX_10k_2023.pdf#page_112#chunk_4",
+        "RTX_10k_2024.pdf#page_116#chunk_8",
+        "RTX_10k_2024.pdf#page_47#chunk_2"
+      ],
+      "kaya_retrieved": [
+        "GE_10k_2023.pdf#page_23#chunk_2",
+        "DIS_10k_2022.pdf#page_40#chunk_6",
+        "GE_10k_2023.pdf#page_15#chunk_3",
+        "CAT_10k_2022.pdf#page_134#chunk_2",
+        "GE_10k_2023.pdf#page_8#chunk_1",
+        "RTX_10k_2024.pdf#page_113#chunk_4"
+      ],
+      "gold_sources": [
+        "GE_10k_2023.pdf#page_15#chunk_3",
+        "GE_10k_2023.pdf#page_8#chunk_1",
+        "GE_10k_2023.pdf#page_23#chunk_2"
+      ],
+      "path_steps": []
+    },
+    {
+      "question_id": 22,
+      "question": "What was the depreciation and amortization expense as a percentage of sales for the Discrete Automation segment in 2024, and how does the segment's focus on physical automation systems justify this ratio?",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "vector_retrieved": [
+        "EMR_10k_2024.pdf#page_75#chunk_1",
+        "CAT_10k_2023.pdf#page_120#chunk_2",
+        "CAT_10k_2024.pdf#page_123#chunk_2",
+        "TXN_10k_2023.pdf#page_30#chunk_1",
+        "INTC_10k_2024.pdf#page_71#chunk_1",
+        "TXN_10k_2024.pdf#page_4#chunk_1"
+      ],
+      "kaya_retrieved": [
+        "EMR_10k_2024.pdf#page_5#chunk_1",
+        "EMR_10k_2024.pdf#page_75#chunk_1",
+        "T_10k_2024.pdf#page_38#chunk_2",
+        "TXN_10k_2023.pdf#page_30#chunk_1",
+        "INTC_10k_2024.pdf#page_71#chunk_1",
+        "EMR_10k_2023.pdf#page_74#chunk_2"
+      ],
+      "gold_sources": [
+        "EMR_10k_2023.pdf#page_74#chunk_2",
+        "EMR_10k_2024.pdf#page_5#chunk_1",
+        "EMR_10k_2024.pdf#page_75#chunk_1"
+      ],
+      "path_steps": []
+    },
+    {
+      "question_id": 35,
+      "question": "What was the total amount of postretirement benefit plan liabilities allocated to GE HealthCare during the separation in 2023, and how does this amount compare to both GE's equity investment in GE HealthCare and the Other segment's earnings from discontinued operations in 2022?",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "vector_retrieved": [
+        "GE_10k_2023.pdf#page_61#chunk_1",
+        "GE_10k_2023.pdf#page_16#chunk_1",
+        "GE_10k_2023.pdf#page_62#chunk_3",
+        "GE_10k_2024.pdf#page_58#chunk_4",
+        "GE_10k_2023.pdf#page_62#chunk_1",
+        "GE_10k_2023.pdf#page_52#chunk_3"
+      ],
+      "kaya_retrieved": [
+        "GE_10k_2023.pdf#page_52#chunk_3",
+        "GE_10k_2022.pdf#page_92#chunk_1",
+        "GE_10k_2023.pdf#page_61#chunk_2",
+        "GE_10k_2023.pdf#page_61#chunk_1",
+        "GE_10k_2023.pdf#page_16#chunk_1",
+        "GE_10k_2023.pdf#page_8#chunk_1"
+      ],
+      "gold_sources": [
+        "GE_10k_2022.pdf#page_92#chunk_1",
+        "GE_10k_2023.pdf#page_52#chunk_3",
+        "GE_10k_2023.pdf#page_61#chunk_1"
+      ],
+      "path_steps": []
+    },
+    {
+      "question_id": 36,
+      "question": "What was the Benefit Obligation for the GE Aerospace Supplementary Pension Plan in 2024, and how does this unfunded liability relate to GE's broader pension funding status and Aerospace segment's 2023 R&D investments?",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "vector_retrieved": [
+        "GE_10k_2023.pdf#page_62#chunk_3",
+        "GE_10k_2023.pdf#page_62#chunk_1",
+        "GE_10k_2023.pdf#page_61#chunk_1",
+        "GE_10k_2024.pdf#page_58#chunk_4",
+        "GE_10k_2023.pdf#page_8#chunk_1",
+        "GE_10k_2023.pdf#page_52#chunk_3"
+      ],
+      "kaya_retrieved": [
+        "GE_10k_2023.pdf#page_62#chunk_1",
+        "GE_10k_2024.pdf#page_58#chunk_4",
+        "GE_10k_2023.pdf#page_62#chunk_3",
+        "GE_10k_2023.pdf#page_61#chunk_2",
+        "GE_10k_2023.pdf#page_61#chunk_1",
+        "GE_10k_2023.pdf#page_15#chunk_3"
+      ],
+      "gold_sources": [
+        "GE_10k_2023.pdf#page_15#chunk_3",
+        "GE_10k_2023.pdf#page_61#chunk_2",
+        "GE_10k_2024.pdf#page_58#chunk_4"
+      ],
+      "path_steps": [
+        {
+          "from_id": "thing:ge",
+          "relation": "OPERATES",
+          "to_id": "fin_inst:ge-aerospace-supplementary-pension-plan",
+          "entity_name": "GE",
+          "event_time": "2023-12-31 00:00:00+00:00",
+          "is_current": true
+        },
+        {
+          "from_id": "thing:ge",
+          "relation": "OPERATES",
+          "to_id": "thing:ge-aerospace-supplementary-pension-plan",
+          "entity_name": "GE Aerospace Supplementary Pension Plan",
+          "event_time": "2023-12-31 00:00:00+00:00",
+          "is_current": true
+        }
+      ]
+    },
+    {
+      "question_id": 45,
+      "question": "Calculate the Adjusted EBITDA margin for NBCUniversal's Studios segment in 2019 using the financial data provided, and explain how this margin position aligns with Comcast's strategic focus on growing higher-margin businesses as described in subsequent filings.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "vector_retrieved": [
+        "CMCSA_10k_2024.pdf#page_72#chunk_3",
+        "JPM_10k_2024.pdf#page_72#chunk_1",
+        "CMCSA_10k_2022.pdf#page_90#chunk_4",
+        "COF_10k_2022.pdf#page_226#chunk_1",
+        "MS_10k_2023.pdf#page_135#chunk_5",
+        "DIS_10k_2024.pdf#page_53#chunk_1"
+      ],
+      "kaya_retrieved": [
+        "CMCSA_10k_2022.pdf#page_90#chunk_4",
+        "CMCSA_10k_2024.pdf#page_39#chunk_5",
+        "CMCSA_10k_2024.pdf#page_72#chunk_3",
+        "INTC_10k_2024.pdf#page_70#chunk_1",
+        "CMCSA_10k_2022.pdf#page_71#chunk_3",
+        "CMCSA_10k_2023.pdf#page_12#chunk_3"
+      ],
+      "gold_sources": [
+        "CMCSA_10k_2024.pdf#page_39#chunk_5",
+        "CMCSA_10k_2023.pdf#page_12#chunk_3",
+        "CMCSA_10k_2022.pdf#page_90#chunk_4"
+      ],
+      "path_steps": []
+    },
+    {
+      "question_id": 64,
+      "question": "What was Gulf Power's 2019 income tax expense, given its joint ownership structure under Southern Company's filings and Alabama Power's parent organization relationship?",
+      "hop_count": 3,
+      "document_relationship": "inter_document_cross_company",
+      "vector_retrieved": [
+        "SO_10k_2022.pdf#page_245#chunk_3",
+        "SO_10k_2023.pdf#page_259#chunk_4",
+        "SO_10k_2022.pdf#page_147#chunk_1",
+        "NEE_10k_2023.pdf#page_9#chunk_1",
+        "SO_10k_2023.pdf#page_3#chunk_4",
+        "SO_10k_2023.pdf#page_326#chunk_1"
+      ],
+      "kaya_retrieved": [
+        "SO_10k_2022.pdf#page_245#chunk_3",
+        "NEE_10k_2022.pdf#page_113#chunk_2",
+        "SO_10k_2023.pdf#page_3#chunk_4",
+        "SO_10k_2023.pdf#page_259#chunk_4",
+        "CHTR_10k_2022.pdf#page_115#chunk_1",
+        "SO_10k_2022.pdf#page_147#chunk_1"
+      ],
+      "gold_sources": [
+        "SO_10k_2022.pdf#page_147#chunk_1",
+        "SO_10k_2022.pdf#page_245#chunk_3",
+        "NEE_10k_2022.pdf#page_113#chunk_2"
+      ],
+      "path_steps": []
+    },
+    {
+      "question_id": 71,
+      "question": "Which segment includes acquisition, integration and restructuring charges, and what was its reported revenue in 2024?",
+      "hop_count": 2,
+      "document_relationship": "inter_document_same_company",
+      "vector_retrieved": [
+        "CAT_10k_2024.pdf#page_123#chunk_2",
+        "CAT_10k_2023.pdf#page_120#chunk_2",
+        "TXN_10k_2024.pdf#page_31#chunk_3",
+        "TXN_10k_2024.pdf#page_31#chunk_1",
+        "RTX_10k_2024.pdf#page_47#chunk_2",
+        "RTX_10k_2024.pdf#page_116#chunk_8"
+      ],
+      "kaya_retrieved": [
+        "TXN_10k_2022.pdf#page_6#chunk_1",
+        "TXN_10k_2024.pdf#page_4#chunk_1",
+        "TXN_10k_2023.pdf#page_30#chunk_1",
+        "INTC_10k_2024.pdf#page_71#chunk_1",
+        "COF_10k_2022.pdf#page_226#chunk_1",
+        "MET_10k_2024.pdf#page_11#chunk_3"
+      ],
+      "gold_sources": [
+        "TXN_10k_2023.pdf#page_30#chunk_1",
+        "TXN_10k_2024.pdf#page_4#chunk_1"
+      ],
+      "path_steps": []
+    }
+  ],
+  "llm_records": [
+    {
+      "question_id": 16,
+      "arm": "vector_rag",
+      "question": "What was the total change in MetLife's Corporate & Other segment Policyholder Account Balances from 2022 to 2023, and how does this relate to the actuarially determined liabilities framework described in the Corporate & Other disclosures, considering the Policyholder Benefits reported in the prior year?",
+      "gold_answer": "The Corporate & Other segment's Policyholder Account Balances increased from -$22 million in 2022 to -$15 million in 2023 (Chunk 3), a $7 million positive shift. This change connects to the actuarially determined liabilities framework (Chunk 2), which establishes reserves based on estimates including prior-year Policyholder Benefits. In 2021, Corporate & Other reported $35 million in Policyholder Benefits (Chunk 1), which informed these actuarial estimates. The 2022-2023 balance change reflects how actual benefits paid (Chunk 1) influence liability calculations (Chunk 2), which in turn adjust policyholder account balances (Chunk 3) to maintain sufficient reserves for future obligations.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings for MetLife, Inc., here is the step-by-step trace and financial breakdown:\n\n### **1. Corporate & Other Segment Policyholder Account Balances (2022 to 2023)**\nFrom **`MET_10k_2023.pdf` (FY2023, page 328, chunk 2)**, the table detailing balance sheet items by segment shows the **Policyholder Account Balances** for the **Corporate & Other** segment:\n* **As of December 31, 2022:** $\\$(22)$ million\n* **As of December 31, 2023:** $\\$(15)$ million\n\n**Total Change:** \n$$\\$(15)\\text{ million} - (\\$(22)\\text{ million}) = +\\$7\\text{ million}$$\n*(Representing an increase of $\\$7$ million in negative policyholder account balances or a reduction in net obligations).*\n\n---\n\n### **2. Relationship to the Actuarially Determined Liabilities Framework**\nAs detailed in **`MET_10k_2024.pdf` (FY2024, page 11, chunk 3)** under **Corporate & Other** and **Policyholder Liabilities**:\n* **Corporate & Other Scope:** This segment contains start-up, developing, run-off businesses, excess capital, external integration/disposition costs, interest expense on debt, legal/tax audit proceedings, and the institutional investment management business. Intersegment eliminations also occur here (such as intersegment loans and investment expenses).\n* **Actuarial Framework:** MetLife establishes actuarially determined liabilities (computed in conformity with GAAP and statutory requirements) to meet future policy obligations when policies mature, are surrendered, or upon death, disability, or annuity payments. \n* **Connection to the Balances:** While primary future policy benefits and claims reside in operating segments like Group Benefits, RIS, Asia, and MetLife Holdings, the Corporate & Other segment captures residual run-off blocks, specialized liabilities, and intersegment eliminations that result in small or negative net policyholder account balances ($\\$(22)$ million in 2022 moving to $\\$(15)$ million in 2023). \n\n---\n\n### **3. Policyholder Benefits in the Prior Year**\nLooking at the income statement and segment results for **Corporate & Other** in **`MET_10k_2023.pdf` (FY2023, page 329, chunk 2)**:\n* **Policyholder Benefits and Claims, Policyholder Liability Remeasurement (Gains) Losses and Interest Credited to Policyholder Account Balances** for the **Corporate & Other** segment was **$\\$23$ million** in **2023**, compared to **$\\$(5)$ million** in **2022**. \n* This prior year benefit/removals figure reflects adjustments in actuarial estimates, run-off activity, and interest credited that directly interact with the valuation of policyholder account balances and future policy benefit liabilities maintained across the company's framework.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately identifies the financial figures for 2022 and 2023, calculates the $7 million change, and thoroughly explains the relationship to the actuarially determined liabilities framework and prior-year policyholder benefits.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": true,
+      "total_ms": 3052.8,
+      "cost_usd": 0.000574
+    },
+    {
+      "question_id": 20,
+      "arm": "vector_rag",
+      "question": "What is the profit margin for the Aerospace segment in 2023, and how does its total R&D investment relate to its segment profit and revenue growth compared to 2022?",
+      "gold_answer": "The Aerospace segment's profit margin in 2023 was 19.2% (Chunk 3), calculated from its $6,115 profit (Chunk 2) divided by $31,770 revenue (Chunk 2). The total R&D investment for Aerospace in 2023 was $2,314 (Chunk 1), which increased from $1,965 in 2022. This R&D growth (17.8%) aligned with a 22% revenue increase and a 28% profit increase (Chunk 3), showing how R&D spending cascades into financial performance metrics.",
+      "candidate_answer": "Based on the provided SEC Form 10-K excerpts, here is the step-by-step financial analysis for General Electric (GE) and RTX Corporation for fiscal years 2023 and 2022:\n\n### 1. GE Aerospace Profit Margin (FY 2023)\n* **Filing Source:** `GE_10k_2023.pdf` (FY 2023), Page 23, Chunk 2 [3].\n* **Profit Margin:** According to the GAAP table for the Aerospace segment, the profit margin was **19.2%** in 2023 (up from 18.3% in 2022, representing an increase of 0.9 pts) [3].\n* **Underlying Figures:** \n  * **Revenues:** $31,770 million in 2023 compared to $26,050 million in 2022 (a 22% growth rate) [1, 3].\n  * **Segment Profit:** $6,115 million in 2023 compared to $4,775 million in 2022 (a 28% growth rate) [3].\n  * **Organic Performance:** Aerospace organic revenue (Non-GAAP) was $31,755 million (22% growth) with an organic segment profit of $6,037 million (25% growth) and a 19.0% profit margin [3].\n\n---\n\n### 2. RTX Corporation (Collins Aerospace) R&D Investment, Profit, and Revenue Relationship\nWhile GE details segment margins and organic growth, RTX Corporation (filing as RTX) provides specific Research and Development (R&D) breakdowns for its segments in its Form 10-K:\n\n* **Filing Sources:** `RTX_10k_2024.pdf` (FY 2024) [2] and `RTX_10k_2023.pdf` (FY 2023) [4].\n* **Collins Aerospace R&D (2023):** In FY 2023, Collins Aerospace recorded **$1,317 million** in Research and Development expenses [2].\n* **Collins Aerospace Operating Profit:** \n  * **2023:** $3,825 million (Operating profit margin of 14.6% on $26,253 million in net sales) [2, 4].\n  * **2022:** $2,816 million (Business segment sales of $23,052 million) [5, 6].\n* **Relationship:** For Collins Aerospace in 2023, the R&D investment of $1,317 million [2] was funded directly by its robust business segment sales growth (increasing from $23,052 million in 2022 [5] to $26,253 million in 2023 [2]), which simultaneously drove operating profit up significantly from $2,816 million in 2022 [6] to $3,825 million in 2023 [2, 6].",
+      "verdict": "partial",
+      "judge_reason": "The candidate correctly identifies the GE Aerospace 2023 profit margin, revenue, and profit, but confuses the R&D investment by mixing in RTX Corporation instead of providing the R&D figures for GE Aerospace.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": false,
+      "total_ms": 2559.0,
+      "cost_usd": 0.000465
+    },
+    {
+      "question_id": 29,
+      "arm": "vector_rag",
+      "question": "How did the change in GE's Corporate segment R&D spending from 2022 to 2023 compare to the change in its total regulatory pension funding deficit during the same period, and what might this suggest about the company's resource allocation priorities?",
+      "gold_answer": "GE's Corporate segment R&D spending increased by $5 million (from $163 million in 2022 to $168 million in 2023) (Chunk 1), while its total regulatory pension funding deficit grew by $798 million (from $707 million in 2022 to $1,505 million in 2023) (Chunk 2). This simultaneous increase in R&D investment and pension obligations suggests the company prioritized sustaining innovation efforts despite rising regulatory capital requirements for pension plans. The 3.1% growth in Corporate R&D contrasts with the 112.8% surge in pension deficits, indicating a strategic balance between forward-looking investments and managing legacy liabilities.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings for General Electric (GE), here is the step-by-step trace and comparison of GE's Corporate segment R&D spending and its total regulatory pension funding deficit from fiscal year 2022 to fiscal year 2023:\n\n### 1. Corporate Segment R&D Spending (FY 2022 to FY 2023)\n* **Source:** *GE_10k_2023.pdf, page 15, chunk 3 (FY2023)*\n* **Data:** \n  * GE **Corporate** \"GE funded\" R&D spending was **$163 million** in 2022 and **$168 million** in 2023. (Total Corporate R&D including Customer and Partner funded was $297 million in 2022 and $324 million in 2023). \n  * Focusing specifically on GE-funded R&D, spending for the Corporate segment increased by **$5 million** (from $163 million to $168 million).\n\n### 2. Total Regulatory Pension Funding Deficit (FY 2022 to FY 2023)\n* **Source:** *GE_10k_2023.pdf, page 62, chunk 1 (FY2023)*\n* **Data:** \n  * Under the section \"Total plans subject to regulatory funding\", the total deficit (Deficit/Surplus calculated as Benefit Obligation minus Fair Value of Assets) for plans subject to regulatory funding was:\n    * **FY 2022:** $60,212 million (Benefit Obligation) \u2212 $59,505 million (Fair Value of Assets) = **$707 million** deficit.\n    * **FY 2023:** $41,850 million (Benefit Obligation) \u2212 $40,345 million (Fair Value of Assets) = **$1,505 million** deficit.\n  * **Change:** The total regulatory pension funding deficit increased by **$798 million** (moving from a deficit of $707 million in 2022 to a deficit of $1,505 million in 2023). *(Note: Total plans deficit across continuing operations shifted from $6,923 million in 2022 to $8,133 million in 2023, an increase of $1,210 million).*\n\n### 3. Comparison and Resource Allocation Implications\n* **Comparison:** From 2022 to 2023, GE's GE-funded Corporate R&D spending remained relatively flat, experiencing a minor increase of **$5 million** (from $163M to $168M). In contrast, the company's total pension deficit for plans subject to regulatory funding expanded significantly by **$798 million** (from $707M to $1,505M). \n* **Resource Allocation Implications:** This contrast suggests that while internal operational investments (such as Corporate R&D) remained stable and tightly controlled, external macroeconomic and actuarial factors (such as discount rates, asset returns, or obligation changes affecting pension plans subject to regulatory funding) drove a substantial increase in pension deficits. Rather than aggressively scaling back core overhead/R&D to plug growing pension funding gaps, GE maintained its baseline Corporate R&D commitments while absorbing the fluctuations in its pension obligations.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately retrieves all key figures, tracks the changes for both R&D and pension deficits, and provides a well-reasoned analysis of the company's resource allocation priorities.",
+      "hop_count": 2,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 3008.3,
+      "cost_usd": 0.000562
+    },
+    {
+      "question_id": 31,
+      "arm": "vector_rag",
+      "question": "What was the combined revenue contribution of Collins Aerospace and Pratt & Whitney in 2022, and how did their respective operating profit margins in 2023 affect RTX's overall operating margin?",
+      "gold_answer": "Collins Aerospace and Pratt & Whitney contributed $21,330 million and $20,527 million in net sales respectively in 2022 (Chunk 1), totaling $41,857 million as part of RTX's corporate structure (Chunk 2). In 2023, Collins generated a 14.6% operating margin while Pratt & Whitney reported an -8.0% margin (Chunk 3). These divergent performances directly influenced RTX's consolidated operating margin of 5.2%, demonstrating how segment-level financials cascade through the corporate structure to shape overall profitability.",
+      "candidate_answer": "To find the combined revenue contribution of Collins Aerospace and Pratt & Whitney in 2022 and their respective operating profit margins in 2023 for RTX Corporation, we trace the data step-by-step through the cited SEC Form 10-K filings:\n\n1. **Combined Revenue Contribution in 2022 (RTX Corporation):**\n   * According to **RTX Form 10-K (FY2024, page 116, chunk 8)** [3], the business segment sales for 2022 were:\n     * **Collins Aerospace:** $23,052 million ($21,330 million consolidated net sales + $1,722 million inter-segment sales)\n     * **Pratt & Whitney:** $20,530 million ($20,527 million consolidated net sales + $3 million inter-segment sales)\n   * **Combined Revenue Contribution:** $23,052 million + $20,530 million = **$43,582 million** (or looking strictly at consolidated net sales: $21,330 million + $20,527 million = **$41,857 million**).\n\n2. **Operating Profit Margins in 2023 and Impact on RTX's Overall Operating Margin:**\n   * According to **RTX Form 10-K (FY2024, page 113, chunk 4)** [2], the 2023 operating profit margins were:\n     * **Collins Aerospace:** **14.6%** (Operating profit of $3,825 million on net sales of $26,253 million).\n     * **Pratt & Whitney:** **(8.0)%** (Operating loss of $(1,455) million on net sales of $18,296 million).\n   * **Impact on RTX's Overall Operating Margin:** Collins Aerospace's positive 14.6% margin contributed favorably to segment profitability, whereas Pratt & Whitney's negative (8.0)% margin (driven by significant pre-tax production and other program charges) severely dragged down the total segment operating profit and resulted in a consolidated operating profit margin of **5.2%** ($3,561 million consolidated operating profit on $68,920 million consolidated net sales) for RTX in 2023.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately provides the 2022 revenues (both consolidated and total including inter-segment sales), the 2023 operating margins for both segments, and correctly explains their impact on RTX's overall operating margin.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 2377.4,
+      "cost_usd": 0.000418
+    },
+    {
+      "question_id": 32,
+      "arm": "vector_rag",
+      "question": "What was the depreciation expense for Resource Industries in 2024, and how does this compare to both the net value of Other intangible assets and the segment's operating profit for the year?",
+      "gold_answer": "Resource Industries reported a depreciation expense of $260 million in 2024 (Chunk 3), which is significantly higher than the net value of Other intangible assets ($34 million) listed in the finite-lived intangible assets table (Chunk 1). This depreciation expense also represents a portion of the segment's total operating profit of $2,533 million for 2024 (Chunk 2), highlighting how asset amortization impacts profitability metrics across different segments.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings, here is the step-by-step financial research analysis for **Caterpillar Inc. (CAT)** regarding Resource Industries:\n\n1. **Depreciation Expense for Resource Industries (FY2024):**\n   - According to Caterpillar's FY2024 Form 10-K ([1] `CAT_10k_2024.pdf`, page 123), under the *Reconciliation of Depreciation and Amortization*, the depreciation and amortization for **Resource Industries** in **2024** was **$260 million**.\n\n2. **Comparison to Net Value of Other Intangible Assets and Segment Operating Profit:**\n   - **Insufficient Evidence:** The provided excerpts (`CAT_10k_2024.pdf` [1], `CAT_10k_2023.pdf` [2], and `CAT_10k_2022.pdf` [6]) do not provide the net value of other intangible assets specifically for Resource Industries (or total intangible assets broken down by this segment for 2024), nor do they list the segment operating profit for Resource Industries in 2024. Therefore, a complete comparative calculation cannot be performed from the given texts.",
+      "verdict": "wrong",
+      "judge_reason": "The candidate correctly identifies the 2024 depreciation expense ($260 million) but incorrectly states there is insufficient evidence to compare it to the intangible assets and operating profit, which were actually available in the gold reference.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": false,
+      "total_ms": 1743.9,
+      "cost_usd": 0.000344
+    },
+    {
+      "question_id": 36,
+      "arm": "vector_rag",
+      "question": "What was the Benefit Obligation for the GE Aerospace Supplementary Pension Plan in 2024, and how does this unfunded liability relate to GE's broader pension funding status and Aerospace segment's 2023 R&D investments?",
+      "gold_answer": "The GE Aerospace Supplementary Pension Plan reported a Benefit Obligation of $2,814 million in 2024 (Chunk 3), which remains unfunded as GE pays benefits on a pay-as-you-go basis from company cash (Chunk 2). This obligation exists alongside the Aerospace segment's $1,006 million GE-funded R&D spending in 2023 (Chunk 1), highlighting how legacy pension liabilities (Chunk 2/3) and operational investments (Chunk 1) both represent financial commitments on GE's balance sheet despite differing funding mechanisms.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings, here is the step-by-step trace and breakdown of the figures:\n\n### 1. GE Aerospace Supplementary Pension Plan Benefit Obligation (FY2024)\nAccording to **GE's 2024 Form 10-K** (specifically **[4] GE_10k_2024.pdf, page 58, chunk 4, FY2024**), the **Benefit Obligation** for the **GE Aerospace Supplementary Pension Plan** was:\n* **$2,814 million** in **2024** (compared to $3,000 million in 2023).\n* Because this supplementary plan is unfunded (having no fair value of assets, denoted as \"$ -\"), the entire benefit obligation represents an unfunded liability/deficit of **$2,814 million** in 2024.\n\n---\n\n### 2. Relationship to Broader Pension Funding Status\n* **Total GE Plans (FY2024):** As shown in **[4]** (GE_10k_2024.pdf, FY2024), following the corporate spin-offs (such as GE HealthCare and GE Vernova), GE's total pension and benefit plans for continuing operations (focused primarily on GE Aerospace) reported a total benefit obligation of **$28,166 million** and total plan assets of **$22,618 million**, resulting in an overall deficit (deficit of $5,548 million). \n* **Total GE Plans (FY2023):** Prior to the full separation/spin-off actions reflected across **[1], [2], and [3]** (GE_10k_2023.pdf, FY2023), total plan obligations across Power, Renewable Energy, and Aerospace reached $48,649 million with a deficit of $8,133 million (or $11,145 million before discontinued operations adjustments of $4,222 million transferred to GE HealthCare).\n\n---\n\n### 3. Relationship to Aerospace Segment Performance & R&D Investments\n* **Aerospace Segment Financials (FY2023):** According to **[5]** (GE_10k_2023.pdf, page 8, chunk 1, FY2023), the **Aerospace segment** reported strong revenues of **$31,770 million** and a segment profit of **$6,115 million** for 2023 (up from $26,050 million in revenue and $4,775 million in profit for 2022). \n* **Sufficiency of Evidence regarding R&D:** While segment revenues and profits for Aerospace are explicitly detailed in **[5]**, the provided excerpts do *not* contain specific figures regarding the Aerospace segment's R&D (Research and Development) investments. Therefore, there is insufficient evidence in the provided text to link the specific R&D expenditure figures directly to the $2,814 million supplementary pension plan liability.",
+      "verdict": "partial",
+      "judge_reason": "The candidate correctly identifies the 2024 benefit obligation figures and broader pension status, but incorrectly states there is insufficient evidence for the 2023 R&D investments which were present in the gold answer.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": false,
+      "total_ms": 2608.8,
+      "cost_usd": 0.000534
+    },
+    {
+      "question_id": 45,
+      "arm": "vector_rag",
+      "question": "Calculate the Adjusted EBITDA margin for NBCUniversal's Studios segment in 2019 using the financial data provided, and explain how this margin position aligns with Comcast's strategic focus on growing higher-margin businesses as described in subsequent filings.",
+      "gold_answer": "NBCUniversal's Studios segment reported revenue of $9,352 million and Adjusted EBITDA of $1,058 million in 2019 (Chunk 3). This results in an Adjusted EBITDA margin of 11.3% ($1,058M \u00f7 $9,352M). The Studios segment, which includes operations like Universal Pictures and Illumination (Chunk 2), generates content through film production and licensing. Comcast's 2024 filing emphasizes growing higher-margin businesses, noting Adjusted EBITDA per customer relationship as a key metric (Chunk 1). The Studios' 11.3% margin aligns with this strategy by contributing content that enhances profitability across service offerings, particularly through high-margin IP licensing and streaming rights.",
+      "candidate_answer": "Based on the provided excerpts from Comcast Corporation's SEC Form 10-K filings, here is the step-by-step financial analysis and context:\n\n### 1. Calculation of NBCUniversal's Studios Adjusted EBITDA Margin for 2019\nFrom **Comcast Corporation's FY2022 Form 10-K (Excerpt [3], page 90)**, the financial results for NBCUniversal's **Studios** segment in **2019** were:\n* **Revenue:** $9,352 million\n* **Adjusted EBITDA:** $1,058 million\n\n$$\\text{Adjusted EBITDA Margin} = \\frac{\\text{Adjusted EBITDA}}{\\text{Revenue}} = \\frac{\\$1,058 \\text{ million}}{\\$9,352 \\text{ million}} \\approx 11.31\\%$$\n\n### 2. Alignment with Subsequent Filings and Strategic Focus\n* **FY2019 Performance Context:** In 2019 (Excerpt [3]), the Studios segment generated $9,352 million in revenue and $1,058 million in Adjusted EBITDA, resulting in an Adjusted EBITDA margin of approximately 11.31%. Across NBCUniversal, Media ($5,834 million Adjusted EBITDA on $19,947 million revenue; ~29.25% margin) and Theme Parks ($2,498 million Adjusted EBITDA on $6,213 million revenue; ~40.21% margin) showed differing segment profitability profiles.\n* **FY2024 Strategic Context:** In **Comcast Corporation's FY2024 Form 10-K (Excerpt [1])**, Comcast outlines its intersegment transactions and operational management. Specifically, content licensing between Studios and Media is recognized when content is delivered, deferring profits and losses in eliminations until the content is used over time. Comcast manages these segments\u2014alongside Residential Connectivity & Platforms, Business Services Connectivity, and Theme Parks\u2014using Adjusted EBITDA as the primary measure of profit or loss to evaluate operational strength, allocate resources, and drive annual incentive compensation. While Studios carries lower direct margins compared to capital-intensive connectivity or high-margin theme parks, its content output is integral to powering Comcast's broader media and streaming ecosystem (such as Xumo, operated alongside Charter Communications as noted in Excerpt [1b]).",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately calculates the 2019 Adjusted EBITDA margin for NBCUniversal's Studios segment (11.31%) and provides a detailed, well-reasoned explanation aligning this performance with Comcast's strategic focus as outlined in subsequent filings.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": false,
+      "total_ms": 2266.9,
+      "cost_usd": 0.000462
+    },
+    {
+      "question_id": 54,
+      "arm": "vector_rag",
+      "question": "What role does Deloitte's audit evaluation of Sky's goodwill valuation play in enabling NBCUniversal's ability to allocate $337 million toward intangible asset acquisitions, considering the cross-guarantee structures between CMCSA and its subsidiaries?",
+      "gold_answer": "Deloitte's audit procedures (Chunk 1) ensured the reasonableness of Sky's goodwill valuation and discount rate assumptions, which directly impacted the financial reporting accuracy of CMCSA's $29,196 million goodwill allocation to Sky. This audit scrutiny provided confidence in the valuation methodology, which is critical for maintaining financial stability. Concurrently, CMCSA's cross-guarantee structures (Chunk 2) allowed NBCUniversal to access liquidity through $126 billion in noncurrent notes payable to non-guarantor subsidiaries, as the guarantees created a consolidated financial framework. This liquidity, supported by the audited financial integrity of Sky's assets, enabled NBCUniversal to allocate $337 million toward intangible assets (Chunk 3) without compromising its debt obligations, demonstrating how audit rigor and financial structuring cascade into operational investment decisions.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings, here is the step-by-step link and financial context regarding Deloitte's audit evaluation of Sky's goodwill valuation, NBCUniversal's cash paid for intangible assets, and the cross-guarantee structures between Comcast Corporation (CMCSA) and its subsidiaries:\n\n1. **Sky's Goodwill Valuation and Deloitte's Audit Role (FY2022):** \n   - According to Comcast\u2019s FY2022 Form 10-K (*CMCSA_10k_2022.pdf*, Report of Independent Registered Public Accounting Firm, page 82), Deloitte & Touche LLP identified goodwill for the **Sky** reporting unit (which had $29,196 million allocated out of a total $70,189 million goodwill balance as of December 31, 2021) as a critical audit matter. \n   - Deloitte evaluated the significant judgments made by management, including the valuation methodology, discount rates, and forecasts of future expected cash flows, requiring the assistance of fair value specialists because Sky's fair value remained in close proximity to its carrying value.\n\n2. **NBCUniversal's Intangible Asset Acquisitions (FY2019 / FY2022 10-K):**\n   - In the segment financial breakdown for FY2019 (reported in *CMCSA_10k_2022.pdf*, page 90), **NBCUniversal** recorded **$337 million** in **Cash Paid for Intangible Assets** (broken down across Media at $101 million, Studios at $10 million, Theme Parks at $60 million, and Headquarters and Other at $166 million). \n\n3. **Cross-Guarantee Structures (CMCSA and Subsidiaries):**\n   - As outlined in *CMCSA_10k_2022.pdf* (page 71), Comcast, NBCUniversal, and Comcast Cable (the \"Guarantors\") fully and unconditionally, jointly and severally, guarantee each other's debt securities. NBCUniversal and Comcast Cable also guarantee other borrowings of Comcast. \n   - Additionally, Comcast provides one-way full and unconditional guarantees for certain debt issued by Sky and other consolidated subsidiaries not subject to SEC periodic reporting. \n\n**Summary:** \nWhile Deloitte's critical audit matter evaluation ensures the reliability of management's subjective valuation of Sky's goodwill (whose fair value sits close to its carrying amount under CMCSA's reporting framework), NBCUniversal independently executed **$337 million** in cash paid for intangible assets (in 2019). Both entities operate under a unified financial ecosystem linked by Comcast, NBCUniversal, and Comcast Cable's joint and several cross-guarantee structures, alongside Comcast's direct debt guarantees for Sky.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately captures all key entities, figures ($337 million, $29,196 million), audit details from Deloitte regarding Sky's goodwill, and the cross-guarantee structures, correctly synthesizing how these elements relate.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 2554.8,
+      "cost_usd": 0.000507
+    },
+    {
+      "question_id": 56,
+      "arm": "vector_rag",
+      "question": "What was the total 2024 operating income contribution from AT&T's Communications segment business units (Mobility, Business Wireline, and Consumer Wireline), and how does EY's audit opinion on internal controls relate to the reliability of this aggregated financial reporting?",
+      "gold_answer": "The total 2024 operating income from the Communications segment business units was $27,095 million, calculated by summing Mobility's $26,314 million, Business Wireline's $(88) million, and Consumer Wireline's $869 million (Chunk 3). These business units form the Communications segment structure described in Chunk 2, which outlines their distinct service offerings. EY's audit opinion in Chunk 1 confirms that AT&T's internal controls over financial reporting were effective, ensuring the accuracy of consolidated financial statements\u2014including segment-level disclosures like these operating income figures\u2014through policies that maintain record integrity and reporting compliance.",
+      "candidate_answer": "Based on AT&T Inc.\u2019s SEC Form 10-K for Fiscal Year 2024, here is the step-by-step financial and audit analysis linking AT&T\u2019s segment operating income figures to the audit opinion provided by Ernst & Young LLP (EY):\n\n### 1. Total 2024 Operating Income Contribution from AT&T's Communications Segment Business Units\nAccording to AT&T's Form 10-K for FY2024 (Excerpts [2] and [3]), the Communications segment comprises three main business units: **Mobility**, **Business Wireline**, and **Consumer Wireline**. Their individual operating income contributions for the year ended December 31, 2024, are as follows:\n* **Mobility:** $26,314 million\n* **Business Wireline:** $(88) million (loss)\n* **Consumer Wireline:** $869 million\n\n**Calculation of Aggregated Operating Income:**\n$$\\text{Total Communications Operating Income} = \\$26,314\\text{ million} + (-\\$88\\text{ million}) + \\$869\\text{ million} = \\mathbf{\\$27,095\\text{ million}}$$\n*(Note: This matches the exact total operating income reported for the Communications segment in the Segment Results table on page 38 of AT&T's 2024 Form 10-K).*\n\n---\n\n### 2. Relationship to Ernst & Young LLP's (EY) Audit Opinion on Internal Controls\nAccording to AT&T's Report of Independent Registered Public Accounting Firm in the 2024 Form 10-K (Excerpt [1]):\n* **Audit Scope & Opinion:** EY audited AT&T Inc.\u2019s internal control over financial reporting as of December 31, 2024, based on the criteria established in the *Internal Control\u2013Integrated Framework* (2013 framework) issued by the Committee of Sponsoring Organizations of the Treadway Commission (**COSO**). EY expressed an **unqualified (clean) opinion**, stating that AT&T maintained, in all material respects, effective internal control over financial reporting as of December 31, 2024.\n* **Relation to Financial Reporting:** Under the framework defined in the audit report, a company's internal control over financial reporting provides reasonable assurance regarding the reliability of financial reporting and the preparation of external financial statements in accordance with Generally Accepted Accounting Principles (GAAP). Specifically, it ensures the maintenance of records that accurately reflect transactions and provide reasonable assurance that transactions are recorded as necessary to permit the preparation of financial statements. Therefore, EY's unqualified internal control opinion supports the reliability and accuracy of the aggregated $27,095 million operating income reported across AT&T's Communications segment business units for FY2024.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately provides all the specific segment operating income figures, calculates the correct total of $27,095 million, and correctly explains how EY's clean audit opinion on internal controls supports the reliability of this financial reporting.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 2136.5,
+      "cost_usd": 0.000452
+    },
+    {
+      "question_id": 71,
+      "arm": "vector_rag",
+      "question": "Which segment includes acquisition, integration and restructuring charges, and what was its reported revenue in 2024?",
+      "gold_answer": "The 'Other' segment includes acquisition, integration and restructuring charges as disclosed in the 2023 filing (Chunk 1). In 2024, this same segment generated $947 million in revenue according to the 2024 filing (Chunk 2). This demonstrates how operational costs and revenue generation are reported together for non-core business activities that don't meet reportable segment thresholds.",
+      "candidate_answer": "Based on the provided SEC Form 10-K excerpts, there is **insufficient evidence** across all the given excerpts ([1] through [6] for Caterpillar Inc., Texas Instruments Inc., and RTX Corporation) to answer the question regarding which specific segment includes \"acquisition, integration and restructuring charges\" and what its reported revenue was in 2024. \n\nWhile the excerpts detail segment breakdowns such as depreciation and amortization for Caterpillar (FY2023\u2013FY2024), segment operating results for Texas Instruments (FY2022\u2013FY2023), and segment operating performance and sales for RTX Corporation (FY2022\u2013FY2024), none of the provided text mentions a segment specifically containing \"acquisition, integration and restructuring charges\" alongside a 2024 reported revenue figure matching that description.",
+      "verdict": "wrong",
+      "judge_reason": "The candidate stated there was insufficient evidence, whereas the gold reference provided a specific segment and revenue answer based on the context.",
+      "hop_count": 2,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": false,
+      "total_ms": 1371.3,
+      "cost_usd": 0.000232
+    },
+    {
+      "question_id": 80,
+      "arm": "vector_rag",
+      "question": "What was the combined amortization of DAC and VOBA for the Latin America segment in 2021 and the RIS segment in 2023, and what percentage of Latin America's 2022 total investments does this combined amortization represent?",
+      "gold_answer": "The Latin America segment reported $285 million in amortization of DAC and VOBA in 2021 (Chunk 1), while the RIS segment reported $413 million in 2023 (Chunk 3). Combined, this totals $698 million. Latin America's total investments in 2022 were $24,463 million (Chunk 2). The combined amortization represents approximately 2.85% ($698M / $24,463M) of Latin America's 2022 investments, illustrating how segment-level amortization practices correlate with regional investment scales.",
+      "candidate_answer": "To answer the question, we trace the financial data step by step across the cited MetLife, Inc. (MET) Form 10-K filings for fiscal years 2022 and 2023:\n\n1. **Amortization of DAC and VOBA for Latin America segment in 2021:**\n   - From **MET Form 10-K (FY2022, Exhibit [3], page 328)**, under the table for revenues and expenses by segment for the year ended 2021, the \"Amortization of DAC and VOBA Charged to Other Expenses\" for the **Latin America** segment was **$285 million**. *(Note: Alternatively, viewing the subsequent adoption table in **MET Form 10-K (FY2023, Exhibit [5], page 329)** for 2021, the amortization for Latin America is listed as **$372 million**).*\n\n2. **Amortization of DAC and VOBA for RIS segment in 2023:**\n   - From **MET Form 10-K (FY2023, Exhibit [5], page 329)**, under the table of revenues and expenses by segment for the year ended 2023, the \"Amortization of DAC and VOBA Charged to Other Expenses\" for the **RIS** segment was **$49 million**.\n\n3. **Combined Amortization:**\n   - Using the 2021 Latin America figure of $285 million: $285 million + $49 million = **$334 million**.\n   - Using the 2021 Latin America figure of $372 million: $372 million + $49 million = **$421 million**.\n\n4. **Percentage of Latin America's 2022 Total Investments:**\n   - The provided excerpts do not disclose Latin America's total investments for the fiscal year 2022. Therefore, based strictly on the available context, there is insufficient evidence to calculate the exact percentage of Latin America's 2022 total investments represented by this combined amortization.",
+      "verdict": "wrong",
+      "judge_reason": "The candidate provides incorrect figures for the RIS segment amortization and incorrectly states that there is insufficient evidence to find Latin America's 2022 total investments.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": true,
+      "total_ms": 1798.0,
+      "cost_usd": 0.000512
+    },
+    {
+      "question_id": 88,
+      "arm": "vector_rag",
+      "question": "How do Federal Reserve regulations influence JPMorgan's Earnings-at-Risk scenarios through their impact on both BNY Mellon's banking structure and JPMorgan's leverage requirements?",
+      "gold_answer": "The Bank of New York Mellon's subsidiaries are subject to Federal Reserve regulation (Chunk 1), which establishes capital adequacy standards like the 3.0% minimum Supplementary Leverage Ratio (SLR) requirement that also applies to JPMorgan's banking operations (Chunk 2). These SLR requirements directly shape JPMorgan's Earnings-at-Risk models by constraining deposit management strategies and interest rate sensitivity assumptions - the baseline for JPMorgan's simulations explicitly incorporates Federal Reserve balance sheet policies like quantitative tightening and Reverse Repurchase Facility usage (Chunk 3). This creates a regulatory chain where Federal Reserve oversight of BNY Mellon's structure (Chunk 1) reinforces capital constraints on JPMorgan (Chunk 2), which then flow through to risk modeling parameters that determine Earnings-at-Risk exposure calculations (Chunk 3).",
+      "candidate_answer": "Based on the provided SEC 10-K excerpts, there is **insufficient evidence** to link Federal Reserve regulations influencing JPMorgan's Earnings-at-Risk scenarios through BNY Mellon's banking structure. BNY Mellon is not mentioned anywhere in the provided excerpts. \n\nHowever, looking at the available facts regarding the entities and regulations that *are* present across the filings:\n\n1. **JPMorgan Chase & Co. / JPMorgan Chase Bank, N.A. (FY2023 & FY2024):** \n   - According to **JPM_10k_2023.pdf** (page 291, chunk 5) and **JPM_10k_2024.pdf** (page 302, chunk 5), the Firm and JPMorgan Chase Bank, N.A. are subject to regulatory capital definitions and regulations issued by the **Federal Reserve, OCC, and FDIC**. \n   - The Federal Reserve's regulations establish a minimum Supplementary Leverage Ratio (SLR) requirement of **3.0%**, alongside supplementary leverage buffer requirements of **2.0%** for Bank Holding Companies (BHCs) and **3.0%** for JPMorgan Chase Bank, N.A., but do not establish well-capitalized thresholds for these measures for BHCs.\n   - Per **JPM_10k_2024.pdf** (page 149, chunk 1), the Federal Reserve's balance sheet policy (such as quantitative tightening and usage at the Reverse Repurchase Facility) requires management judgment and directly influences baseline deposit assumptions within JPMorgan's **Earnings-at-Risk** scenarios. Furthermore, the amount of deposits held by the Firm may be influenced by Federal Reserve actions, broader monetary conditions, and deposit competition.\n\n2. **Capital One Financial Corp. (FY2022):**\n   - According to **COF_10k_2022.pdf** (page 84, chunk 1), Capital One is similarly subject to regulatory capital requirements established by the Federal Reserve and OCC (Basel III Capital Rules). As a BHC with total consolidated assets between $250 billion and $700 billion, it qualifies as a Category III institution maintaining a minimum SLR of **3.0%** and is subject to the Stress Capital Buffer Rule implemented by the Federal Reserve.\n\n3. **BlackRock, Inc. (FY2023):**\n   - According to **BLK_10k_2023.pdf** (page 16, chunk 2), BlackRock operates under reviews and regulations by the **Federal Reserve**, SEC, IRS, and CFTC regarding derivatives like futures and swaps.",
+      "verdict": "wrong",
+      "judge_reason": "The candidate states there is insufficient evidence because BNY Mellon is not mentioned, whereas the gold answer connects Federal Reserve regulations, BNY Mellon, and JPMorgan's leverage and risk scenarios.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_cross_company",
+      "hop_complete": false,
+      "total_ms": 2087.8,
+      "cost_usd": 0.000407
+    },
+    {
+      "question_id": 89,
+      "arm": "vector_rag",
+      "question": "How does Rayford Wilkins, Jr.'s role as a Director at Morgan Stanley relate to the firm's exposure to non-investment grade counterparties through its credit risk management practices?",
+      "gold_answer": "Rayford Wilkins, Jr. serves as a Director at Morgan Stanley (Chunk 1), which oversees governance and risk management frameworks. Morgan Stanley's Credit Risk Management (CRM) division internally determines counterparty credit ratings (Chunk 2), directly influencing the firm's assessment of counterparty risk. This methodology affects exposure to non-investment grade (NIG) loans and lending commitments, as highlighted in Morgan Stanley's disclosures about risk management practices for NIG instruments (Chunk 3). Thus, the board's oversight (Chunk 1) connects to credit rating processes (Chunk 2), which cascade into exposure levels for lower-rated counterparties (Chunk 3).",
+      "candidate_answer": "Based on the provided SEC Form 10-K excerpts, there is insufficient evidence to link Rayford Wilkins, Jr.'s role as a Director at Morgan Stanley to the firm's exposure to non-investment grade counterparties or its credit risk management practices. \n\nWhile **Morgan Stanley (MS)** discusses counterparty credit ratings determined internally by the CRM and non-investment grade (NIG) loans and lending commitments in its FY2024 Form 10-K (`MS_10k_2024.pdf`, page 65, chunk 9) and credit risk in its FY2023 Form 10-K (`MS_10k_2023.pdf`, page 74, chunk 11), none of the provided excerpts mention Rayford Wilkins, Jr. or his role as a Director.",
+      "verdict": "wrong",
+      "judge_reason": "The candidate states there is insufficient evidence, whereas the gold reference provides a multi-hop explanation connecting the director's governance role to the firm's credit risk management.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": false,
+      "total_ms": 1153.7,
+      "cost_usd": 0.00032
+    },
+    {
+      "question_id": 113,
+      "arm": "vector_rag",
+      "question": "What minimum CET1 capital must COF maintain against its Noncriticized Commercial and Multifamily Real Estate loans under the OCC's Basel III rules, and how does this reflect the regulatory framework also governing MSBNA's capital buffers?",
+      "gold_answer": "COF's Noncriticized CMRE loans totaled $19,639 million as of December 31, 2021 (Chunk 3). Under the OCC's Basel III rules, COF must maintain a minimum CET1 capital ratio of 4.5% against risk-weighted assets (Chunk 2). Applying this ratio to the Noncriticized CMRE portfolio requires $883.76 million in CET1 capital (4.5% \u00d7 $19,639 million). This regulatory framework, enforced by the OCC, mirrors MSBNA's situation where OCC-determined capital buffers similarly restrict capital distributions if thresholds are breached (Chunk 1), demonstrating how the same regulator's standards apply across institutions.",
+      "candidate_answer": "Based on the provided excerpts from the SEC Form 10-K filings, there is **insufficient evidence** to state the exact minimum CET1 capital that Capital One Financial Corporation (COF) must maintain specifically against its \"Noncriticized Commercial and Multifamily Real Estate loans\" under the OCC's Basel III rules, as the provided texts do not break down CET1 capital requirements by loan category for COF. \n\nHowever, we can trace the broader regulatory frameworks and connections across the cited entities and filings as follows:\n\n1. **Capital One Financial Corporation (COF - FY2022, Form 10-K [1]):** \n   - COF is subject to regulatory capital requirements established by the Federal Reserve and its banks are subject to the OCC (the \"Basel III Capital Rules\"). \n   - As a Category III institution (with total consolidated assets between $250 billion and $700 billion), COF must maintain a minimum CET1 capital ratio of **4.5%**, a Tier 1 capital ratio of **6.0%**, and a total capital ratio of **8.0%** in relation to risk-weighted assets, alongside a minimum leverage ratio of **4.0%** and supplementary leverage ratio of **3.0%**. \n   - COF is subject to institution-specific stress capital buffer requirements (replacing the fixed 2.5% capital conservation buffer) and a countercyclical capital buffer currently set at **0%**.\n\n2. **Morgan Stanley Bank, N.A. (MSBNA - FY2023, Form 10-K [2]):**\n   - MSBNA is conditionally registered with the SEC as a security-based swap dealer and with the CFTC as a swap dealer. \n   - Because MSBNA is prudentially regulated as a bank, its capital requirements continue to be determined by the **OCC**, linking its regulatory oversight to the same federal banking agency that regulates COF's banking subsidiaries under the Basel III framework.\n   - Required capital ratios for MSBNA are inclusive of applicable buffers, where failure to maintain them restricts capital distributions such as dividend payments.",
+      "verdict": "wrong",
+      "judge_reason": "The candidate states there is insufficient evidence to calculate the CET1 capital for the specific loan category, whereas the gold answer successfully calculates it by multiplying the portfolio amount by the 4.5% CET1 ratio.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_cross_company",
+      "hop_complete": false,
+      "total_ms": 1845.4,
+      "cost_usd": 0.000353
+    },
+    {
+      "question_id": 194,
+      "arm": "vector_rag",
+      "question": "What is the combined amount of other expenses from MetLife's Corporate & Other segment in 2021 and assets held by MetLife's 'Other' subsidiary during the same period, and how does this relate to Capital One's disclosure of unallocated corporate expenses in their business segment reporting?",
+      "gold_answer": "MetLife's Corporate & Other segment reported Other Expenses of $1,721 million in 2021 (Chunk 1). This connects through MetLife's organizational structure to its subsidiary categorized under 'Other,' which held $193 million in assets as of December 31, 2021 (Chunk 2). These financial elements align with the disclosure framework for unallocated corporate expenses referenced in Capital One's 'Other' business segment reporting (Chunk 3), where such expenses are described as costs not directly supporting operational segments. The combined total of $1,914 million reflects structural dependencies in corporate expense allocation across entities.",
+      "candidate_answer": "Based on the provided SEC Form 10-K excerpts, here is the step-by-step breakdown and financial analysis linking MetLife, Inc. and Capital One Financial Corporation:\n\n### 1. MetLife, Inc. (MET_10k_2022.pdf and MET_10k_2024.pdf)\n* **Corporate & Other Segment (Other Expenses):** According to MetLife\u2019s segment financial data (FY2022 filing [3]), the \"Other Expenses\" for the **Corporate & Other** segment in **2021** was **$1,721 million**. \n* **Assets Held by the \"Other\" Subsidiary / Segment:** The provided excerpts do not disclose a separate standalone figure labeled specifically as \"assets held by MetLife's 'Other' subsidiary\" for 2021. However, the Corporate & Other segment encompasses excess capital, unallocated charges/activities, and institutional investment management as detailed in the FY2024 filing [1]. \n\n### 2. Capital One Financial Corporation (COF_10k_2022.pdf)\n* **Unallocated Corporate Expenses:** In Capital One's Note 17 (*Business Segments and Revenue from Contracts with Customers* from the FY2022 filing [2]), the **Other category** includes unallocated corporate expenses that do not directly support the operations of primary business segments (Credit Card, Consumer Banking, and Commercial Banking) or for which the business segments are not financially accountable. Examples include certain restructuring charges and material non-recurring items.\n* **Relationship Across Filings:** Both MetLife and Capital One utilize an \"Other\" / \"Corporate & Other\" category or segment in their financial reporting to capture residual, unallocated items\u2014such as centralized corporate expenses, excess capital activities, restructuring charges, and items not directly assessed to primary operating segments.",
+      "verdict": "partial",
+      "judge_reason": "The candidate correctly identifies MetLife's 2021 other expenses ($1,721 million) and explains Capital One's unallocated corporate expenses, but misses the subsidiary asset figure ($193 million) and the combined total.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_cross_company",
+      "hop_complete": false,
+      "total_ms": 2149.0,
+      "cost_usd": 0.000465
+    },
+    {
+      "question_id": 16,
+      "arm": "filtered_hybrid_rag",
+      "question": "What was the total change in MetLife's Corporate & Other segment Policyholder Account Balances from 2022 to 2023, and how does this relate to the actuarially determined liabilities framework described in the Corporate & Other disclosures, considering the Policyholder Benefits reported in the prior year?",
+      "gold_answer": "The Corporate & Other segment's Policyholder Account Balances increased from -$22 million in 2022 to -$15 million in 2023 (Chunk 3), a $7 million positive shift. This change connects to the actuarially determined liabilities framework (Chunk 2), which establishes reserves based on estimates including prior-year Policyholder Benefits. In 2021, Corporate & Other reported $35 million in Policyholder Benefits (Chunk 1), which informed these actuarial estimates. The 2022-2023 balance change reflects how actual benefits paid (Chunk 1) influence liability calculations (Chunk 2), which in turn adjust policyholder account balances (Chunk 3) to maintain sufficient reserves for future obligations.",
+      "candidate_answer": "Based on the provided SEC Form 10-K excerpts for MetLife, Inc., here is the step-by-step financial analysis and breakdown linking the figures:\n\n### 1. Corporate & Other Segment Policyholder Account Balances (2022 to 2023)\nFrom **MET_10k_2023.pdf (FY2023), page 328, chunk_2 [2]**, the Policyholder Account Balances for the **Corporate & Other** segment are reported as follows:\n* **As of December 31, 2022:** $(22) million\n* **As of December 31, 2023:** $(15) million\n\n**Calculation of Total Change:**\n$$\\text{Change} = \\text{Balance}_{2023} - \\text{Balance}_{2022} = (-15) - (-22) = +7$$\nThe total change in MetLife's Corporate & Other segment Policyholder Account Balances from 2022 to 2023 was an **increase of $7 million** (moving from a negative balance of $22 million to a negative balance of $15 million).\n\n---\n\n### 2. Relation to Actuarially Determined Liabilities Framework and Prior Year Policyholder Benefits\n* **Prior Year Policyholder Benefits (Corporate & Other):** \n  * From **MET_10k_2023.pdf (FY2023) page 329, chunk_2 [1]**, under the 2021 restated/comparative disclosures or 2022/2023 segment roll-forwards, Corporate & Other policy-related line items reflect specific adjustments (such as Policyholder Benefits and Claims, Market Risk Benefit Remeasurements, and interest credited). Specifically, for Corporate & Other, the 2021 Policyholder Benefits and Claims and Interest Credited was $617 million (Market Risk Benefits) or $35 million (under older reporting structures in **[3]**). \n* **Actuarially Determined Framework Linkage:** \n  * Policyholder account balances represent accumulation values-type contracts (such as universal life and investment-type contracts) where liabilities are actuarially determined based on policyholder account values plus accrued interest, distinct from future policy benefits. \n  * The excerpts provide the direct balance sheet figures ([2]) and income statement/segment roll-forwards ([1] and [3]), but **insufficient qualitative text** is present in the provided excerpts to fully elaborate on the detailed actuarial assumptions (such as morbidity, mortality, or discount rate frameworks) governing the exact movement of the $7 million change in the Corporate & Other segment.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately captures the figures, the $7 million change, and explains the relation to the framework and prior year figures while properly noting the limitations of the provided excerpts.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": false,
+      "total_ms": 2933.9,
+      "cost_usd": 0.000494
+    },
+    {
+      "question_id": 20,
+      "arm": "filtered_hybrid_rag",
+      "question": "What is the profit margin for the Aerospace segment in 2023, and how does its total R&D investment relate to its segment profit and revenue growth compared to 2022?",
+      "gold_answer": "The Aerospace segment's profit margin in 2023 was 19.2% (Chunk 3), calculated from its $6,115 profit (Chunk 2) divided by $31,770 revenue (Chunk 2). The total R&D investment for Aerospace in 2023 was $2,314 (Chunk 1), which increased from $1,965 in 2022. This R&D growth (17.8%) aligned with a 22% revenue increase and a 28% profit increase (Chunk 3), showing how R&D spending cascades into financial performance metrics.",
+      "candidate_answer": "Based on the SEC Form 10-K filings for **General Electric (GE)** for **FY2023** ([1], [2], [5]), here is the detailed breakdown of the Aerospace segment's profit margin, R&D investment, and growth metrics:\n\n### 1. Aerospace Segment Profit Margin (2023)\n* **GAAP Profit Margin:** **19.2%** in 2023 (up 0.9 pts from 18.3% in 2022) [2].\n* **Non-GAAP Organic Profit Margin:** **19.0%** in 2023 (up 0.5 pts from 18.5% in 2022) [2].\n\n### 2. Aerospace Revenue and Segment Profit Growth (2023 vs. 2022)\n* **Revenues:** \n  * GAAP/Total Revenues grew from **$26,050 million** in 2022 to **$31,770 million** in 2023, representing a **22%** increase [1, 2].\n  * Organic Revenues grew from **$26,067 million** in 2022 to **$31,755 million** in 2023, also representing a **22%** increase [2].\n* **Segment Profit:**\n  * GAAP Segment Profit grew from **$4,775 million** in 2022 to **$6,115 million** in 2023, representing a **28%** increase [2].\n  * Organic Segment Profit grew from **$4,813 million** in 2022 to **$6,037 million** in 2023, representing a **25%** increase [2].\n\n### 3. Total R&D Investment and its Relation to Profit/Revenue Growth\n* **Total R&D Investment:** \n  * Total R&D for the Aerospace segment increased from **$1,965 million** in 2022 to **$2,314 million** in 2023 (comprising GE-funded R&D of $1,006 million and Customer/Partner-funded R&D of $1,309 million in 2023) [5].\n* **Relationship to Growth:** \n  * The **17.8% increase** in total R&D investment (from $1,965M to $2,314M) [5] supports the robust expansion in the segment's top-line and bottom-line figures. \n  * Specifically, the heavy R&D commitment aligns with strong commercial momentum, facilitating a **22% revenue growth** ($31,770M vs. $26,050M) and an even faster **28% segment profit growth** ($6,115M vs. $4,775M), which successfully expanded the GAAP profit margin by 0.9 percentage points to 19.2% [1, 2, 5].",
+      "verdict": "correct",
+      "judge_reason": "The candidate successfully captures all key entities, exact figures, percentages, and temporal facts matching the gold answer.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 2463.4,
+      "cost_usd": 0.000464
+    },
+    {
+      "question_id": 29,
+      "arm": "filtered_hybrid_rag",
+      "question": "How did the change in GE's Corporate segment R&D spending from 2022 to 2023 compare to the change in its total regulatory pension funding deficit during the same period, and what might this suggest about the company's resource allocation priorities?",
+      "gold_answer": "GE's Corporate segment R&D spending increased by $5 million (from $163 million in 2022 to $168 million in 2023) (Chunk 1), while its total regulatory pension funding deficit grew by $798 million (from $707 million in 2022 to $1,505 million in 2023) (Chunk 2). This simultaneous increase in R&D investment and pension obligations suggests the company prioritized sustaining innovation efforts despite rising regulatory capital requirements for pension plans. The 3.1% growth in Corporate R&D contrasts with the 112.8% surge in pension deficits, indicating a strategic balance between forward-looking investments and managing legacy liabilities.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings for General Electric (GE) for Fiscal Year 2023, here is the step-by-step analysis comparing the change in the Corporate segment's R&D spending to the change in its total plans subject to regulatory funding deficit, and what it suggests about resource allocation priorities:\n\n### 1. Change in GE's Corporate Segment R&D Spending (2022 to 2023)\n* **Data Source:** Excerpt [5] (*GE_10k_2023.pdf, page 15, chunk 3, FY2023*)\n* **Corporate R&D Figures:**\n  * **2022 Total Corporate R&D:** $297 million ($163M GE funded + $135M Customer and Partner funded)\n  * **2023 Total Corporate R&D:** $324 million ($168M GE funded + $156M Customer and Partner funded)\n* **Calculation:** \n  * Absolute Change = $\\$324\\text{ million} - \\$297\\text{ million} = +\\$27\\text{ million}$ (an increase of approximately $9.09$). Looking specifically at *GE-funded* Corporate R&D, spending increased from $\\$163\\text{ million}$ in 2022 to $\\$168\\text{ million}$ in 2023 (+$\\$5\\text{ million}$).\n\n### 2. Change in Total Regulatory Pension Funding Deficit (2022 to 2023)\n* **Data Source:** Excerpt [2] (*GE_10k_2023.pdf, page 62, chunk 1, FY2023*)\n* **Total Plans Subject to Regulatory Funding Deficit (Deficit/(Surplus)):**\n  * **2022 Deficit:** $\\$707\\text{ million}$ (Total benefit obligation of $\\$60,212\\text{ million}$ less total fair value of assets of $\\$59,505\\text{ million}$)\n  * **2023 Deficit:** $\\$1,505\\text{ million}$ (Total benefit obligation of $\\$41,850\\text{ million}$ less total fair value of assets of $\\$40,345\\text{ million}$)\n* **Calculation:**\n  * Absolute Change = $\\$1,505\\text{ million} - \\$707\\text{ million} = +\\$798\\text{ million}$ (the regulatory deficit increased by $\\$798\\text{ million}$, moving from a surplus/lower deficit state or reflecting post-separation plan adjustments, including the GE HealthCare spin-off noted in Excerpt [3]).\n\n### 3. Comparison and Resource Allocation Priorities\n* **Comparison:** While GE's Corporate segment R&D spending experienced a modest increase of **$27 million** total (or **$5 million** GE-funded) from 2022 to 2023, the total deficit for plans subject to regulatory funding expanded significantly by **$798 million** (rising from $707 million in 2022 to $1,505 million in 2023).\n* **Resource Allocation Implications:** This divergence\u2014where operational investments like corporate R&D remained relatively stable and controlled while pension deficits expanded due to market conditions, discount rates, or structural corporate separations (such as the GE HealthCare and pending GE Vernova splits mentioned in Excerpt [3])\u2014suggests that management prioritized maintaining core technological and segment growth investments over discretionary or immediate cash acceleration of pension funding obligations, relying instead on statutory minimum funding policies (as outlined in Excerpt [6]) while executing major multi-industry portfolio transformations.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately extracts all the specific financial figures for both Corporate R&D and the pension funding deficit for 2022 and 2023, calculates the changes correctly, and provides a thoughtful analysis of resource allocation priorities that aligns well with the gold reference.",
+      "hop_count": 2,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 3173.0,
+      "cost_usd": 0.000552
+    },
+    {
+      "question_id": 31,
+      "arm": "filtered_hybrid_rag",
+      "question": "What was the combined revenue contribution of Collins Aerospace and Pratt & Whitney in 2022, and how did their respective operating profit margins in 2023 affect RTX's overall operating margin?",
+      "gold_answer": "Collins Aerospace and Pratt & Whitney contributed $21,330 million and $20,527 million in net sales respectively in 2022 (Chunk 1), totaling $41,857 million as part of RTX's corporate structure (Chunk 2). In 2023, Collins generated a 14.6% operating margin while Pratt & Whitney reported an -8.0% margin (Chunk 3). These divergent performances directly influenced RTX's consolidated operating margin of 5.2%, demonstrating how segment-level financials cascade through the corporate structure to shape overall profitability.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings for RTX Corporation, here is the step-by-step trace and breakdown of the financial figures for Collins Aerospace and Pratt & Whitney:\n\n### 1. Combined Revenue Contribution in 2022\nAccording to the Business Segment Sales breakdown in **RTX Form 10-K (FY2024, Exhibit [5])** and **RTX Form 10-K (FY2023, Exhibit [1])**:\n* **Collins Aerospace (2022 Business Segment Sales):** $23,052 million\n* **Pratt & Whitney (2022 Business Segment Sales):** $20,530 million\n* **Combined Business Segment Sales for 2022:** $23,052 million + $20,530 million = **$43,582 million** ($43.582 billion). \n*(Note: Looking at Consolidated Net Sales figures from the same table in Exhibit [5], Collins Aerospace contributed $21,330 million and Pratt & Whitney contributed $20,527 million, totaling **$41,857 million**).*\n\n---\n\n### 2. Operating Profit Margins in 2023 and Effect on RTX's Overall Operating Margin\nAccording to **RTX Form 10-K (FY2024, Exhibit [2])** for fiscal year 2023:\n* **Collins Aerospace:** Reported an operating profit of $3,825 million on net sales of $26,253 million, resulting in an operating profit margin of **14.6%**. Because this margin (14.6%) was significantly higher than RTX's consolidated operating profit margin of **5.2%**, Collins positively drove and supported the overall corporate profitability.\n* **Pratt & Whitney:** Reported an operating loss of $(1,455) million on net sales of $18,296 million, resulting in an operating profit margin of **(8.0)%**. This negative margin weighed down consolidated results, contributing to RTX's lower overall consolidated operating profit margin of **5.2%** (derived from consolidated operating profit of $3,561 million on consolidated net sales of $68,920 million).",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately provides all requested figures for 2022 revenue (both segment and consolidated views, matching the gold reference for consolidated), 2023 operating margins, and correctly explains their impact on RTX's overall operating margin.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 2036.5,
+      "cost_usd": 0.00043
+    },
+    {
+      "question_id": 32,
+      "arm": "filtered_hybrid_rag",
+      "question": "What was the depreciation expense for Resource Industries in 2024, and how does this compare to both the net value of Other intangible assets and the segment's operating profit for the year?",
+      "gold_answer": "Resource Industries reported a depreciation expense of $260 million in 2024 (Chunk 3), which is significantly higher than the net value of Other intangible assets ($34 million) listed in the finite-lived intangible assets table (Chunk 1). This depreciation expense also represents a portion of the segment's total operating profit of $2,533 million for 2024 (Chunk 2), highlighting how asset amortization impacts profitability metrics across different segments.",
+      "candidate_answer": "Based on the provided SEC Form 10-K excerpts for **Caterpillar Inc. (CAT_10k_2024.pdf, FY2024)**, here are the figures and comparisons for the **Resource Industries** segment in **2024**:\n\n1. **Depreciation Expense for Resource Industries (2024):**\n   * According to Excerpt [1] (*Reconciliation of Depreciation and Amortization*), the depreciation and amortization for the **Resource Industries** segment in **2024** was **$260 million**.\n\n2. **Operating Profit for Resource Industries (2024):**\n   * According to Excerpt [2] (*Profit (Loss) by Segment*), the operating profit (profit) for the **Resource Industries** segment in **2024** was **$2,533 million**.\n\n3. **Comparison to the Net Value of Other Intangible Assets:**\n   * The provided excerpts for Caterpillar Inc. (FY2024) do not contain data regarding the net value of \"Other intangible assets.\" Therefore, there is insufficient evidence in the cited excerpts to compare the Resource Industries depreciation expense to the net value of Other intangible assets.",
+      "verdict": "partial",
+      "judge_reason": "The candidate correctly provides the depreciation expense and operating profit for Resource Industries in 2024, but incorrectly states there is insufficient evidence for the intangible assets comparison which is present in the gold answer.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": false,
+      "total_ms": 1507.7,
+      "cost_usd": 0.000342
+    },
+    {
+      "question_id": 36,
+      "arm": "filtered_hybrid_rag",
+      "question": "What was the Benefit Obligation for the GE Aerospace Supplementary Pension Plan in 2024, and how does this unfunded liability relate to GE's broader pension funding status and Aerospace segment's 2023 R&D investments?",
+      "gold_answer": "The GE Aerospace Supplementary Pension Plan reported a Benefit Obligation of $2,814 million in 2024 (Chunk 3), which remains unfunded as GE pays benefits on a pay-as-you-go basis from company cash (Chunk 2). This obligation exists alongside the Aerospace segment's $1,006 million GE-funded R&D spending in 2023 (Chunk 1), highlighting how legacy pension liabilities (Chunk 2/3) and operational investments (Chunk 1) both represent financial commitments on GE's balance sheet despite differing funding mechanisms.",
+      "candidate_answer": "Based on the provided SEC 10-K filings, here is the step-by-step trace and financial breakdown for the GE Aerospace Supplementary Pension Plan and its relation to broader pension and segment data:\n\n### 1. Benefit Obligation for the GE Aerospace Supplementary Pension Plan in 2024\n* **Figure:** According to **GE's FY2024 Form 10-K** ([4], page 58, chunk 4), the Benefit Obligation for the **GE Aerospace Supplementary Pension Plan** was **$2,814 million** in 2024 (compared to $3,000 million in 2023).\n* **Funding Status:** This plan is classified as *not subject to regulatory funding* (unfunded), with a fair value of assets at **$-**, resulting in a deficit (unfunded liability) of **$2,814 million** in 2024 ([4], page 58, chunk 4).\n\n### 2. Relation to Broader Pension Funding Status\n* **Total Plans (2024):** Across all remaining plans for GE Aerospace in FY2024, the total benefit obligation was **$28,166 million**, with a fair value of assets of **$22,618 million**, resulting in a total deficit of **$5,548 million** ([4], page 58, chunk 4).\n* **Context from FY2023 Separation:** As reported in **GE's FY2023 Form 10-K** (Note 13, [3], page 61, chunk 1), effective January 1, 2023, certain postretirement benefits were legally split among GE HealthCare, GE Energy (Vernova), and GE Aerospace. Net postretirement liabilities of approximately **$4.2 billion** were transferred to GE HealthCare and reported as discontinued operations. For continuing operations in FY2023, total plan obligations were $48,649 million against $40,516 million in assets, yielding an overall deficit of **$8,133 million** ([1], page 62, chunk 3). Supplementary plans like the GE Aerospace Supplementary Pension Plan are unfunded and paid on a pay-as-you-go basis from company cash ([6], page 61, chunk 2).\n\n### 3. Relation to Aerospace Segment's 2023 R&D Investments\n* **Insufficient Evidence:** While **GE's FY2023 Form 10-K** provides segment revenues ($31,770 million) and segment profit ($6,115 million) for the Aerospace segment in FY2023 ([5], page 8, chunk 1), the provided excerpts **do not** contain figures or data regarding the Aerospace segment's Research and Development (R&D) investments. Therefore, there is insufficient evidence in the provided text to link the pension liability directly to 2023 R&D expenditures.",
+      "verdict": "partial",
+      "judge_reason": "The candidate correctly identifies the 2024 benefit obligation ($2,814 million) and general pension context, but claims insufficient evidence for the R&D figure when it was available in the reference context.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": false,
+      "total_ms": 2710.7,
+      "cost_usd": 0.00051
+    },
+    {
+      "question_id": 45,
+      "arm": "filtered_hybrid_rag",
+      "question": "Calculate the Adjusted EBITDA margin for NBCUniversal's Studios segment in 2019 using the financial data provided, and explain how this margin position aligns with Comcast's strategic focus on growing higher-margin businesses as described in subsequent filings.",
+      "gold_answer": "NBCUniversal's Studios segment reported revenue of $9,352 million and Adjusted EBITDA of $1,058 million in 2019 (Chunk 3). This results in an Adjusted EBITDA margin of 11.3% ($1,058M \u00f7 $9,352M). The Studios segment, which includes operations like Universal Pictures and Illumination (Chunk 2), generates content through film production and licensing. Comcast's 2024 filing emphasizes growing higher-margin businesses, noting Adjusted EBITDA per customer relationship as a key metric (Chunk 1). The Studios' 11.3% margin aligns with this strategy by contributing content that enhances profitability across service offerings, particularly through high-margin IP licensing and streaming rights.",
+      "candidate_answer": "Based on the financial data and disclosures provided in the SEC Form 10-K filings, here is the step-by-step calculation and analysis:\n\n### 1. Calculation of NBCUniversal's Studios Adjusted EBITDA Margin for 2019\nFrom **Comcast Corporation\u2019s Form 10-K for FY2022 (Excert [1], page 90)**, the financial figures for the **Studios** segment in 2019 are:\n* **Revenue:** $9,352 million\n* **Adjusted EBITDA:** $1,058 million\n\n**Formula:**\n$$\\text{Adjusted EBITDA Margin} = \\frac{\\text{Adjusted EBITDA}}{\\text{Revenue}}$$\n\n$$\\text{Studios 2019 Adjusted EBITDA Margin} = \\frac{\\$1,058 \\text{ million}}{\\$9,352 \\text{ million}} \\approx 11.31\\%$$\n\n---\n\n### 2. Alignment with Comcast's Strategic Focus\nFrom **Comcast Corporation\u2019s Form 10-K for FY2024 (Excerpt [3], page 39)**, Comcast notes that:\n* Each of its services contributes differently to the **Adjusted EBITDA margin**.\n* Management evaluates customer base profitability using \"average monthly Adjusted EBITDA per customer relationship\" particularly as the company continues to focus on **growing its higher-margin businesses**.\n\n**Alignment Analysis:** \nThe 2019 Studios segment Adjusted EBITDA margin of approximately 11.31% reflects the traditional film and entertainment production economics. By highlighting metrics like average monthly Adjusted EBITDA per customer relationship in its FY2024 filings, Comcast demonstrates a continuous strategic shift toward prioritizing and expanding business segments and platforms that yield higher structural Adjusted EBITDA margins.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately calculates the 2019 Adjusted EBITDA margin (11.3%) and correctly explains how it aligns with Comcast's strategic focus on higher-margin businesses based on subsequent filings.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": false,
+      "total_ms": 1775.6,
+      "cost_usd": 0.000441
+    },
+    {
+      "question_id": 54,
+      "arm": "filtered_hybrid_rag",
+      "question": "What role does Deloitte's audit evaluation of Sky's goodwill valuation play in enabling NBCUniversal's ability to allocate $337 million toward intangible asset acquisitions, considering the cross-guarantee structures between CMCSA and its subsidiaries?",
+      "gold_answer": "Deloitte's audit procedures (Chunk 1) ensured the reasonableness of Sky's goodwill valuation and discount rate assumptions, which directly impacted the financial reporting accuracy of CMCSA's $29,196 million goodwill allocation to Sky. This audit scrutiny provided confidence in the valuation methodology, which is critical for maintaining financial stability. Concurrently, CMCSA's cross-guarantee structures (Chunk 2) allowed NBCUniversal to access liquidity through $126 billion in noncurrent notes payable to non-guarantor subsidiaries, as the guarantees created a consolidated financial framework. This liquidity, supported by the audited financial integrity of Sky's assets, enabled NBCUniversal to allocate $337 million toward intangible assets (Chunk 3) without compromising its debt obligations, demonstrating how audit rigor and financial structuring cascade into operational investment decisions.",
+      "candidate_answer": "Based on the provided SEC 10-K filings, here is the step-by-step analysis linking Deloitte's audit of Sky's goodwill to NBCUniversal's financial activities through Comcast's (CMCSA) structure:\n\n1. **Sky's Goodwill Valuation and Auditor Evaluation (FY2022):** \n   According to Comcast's FY2022 Form 10-K (*[1] CMCSA_10k_2022.pdf, page 82*), as of December 31, 2021, Comcast's total goodwill balance was **$70,189 million**, of which **$29,196 million** was allocated to the **Sky reporting unit**. Independent auditor **Deloitte & Touche LLP** identified goodwill for Sky as a critical audit matter due to significant management judgment required in estimating fair value (specifically regarding discount rates and future cash flow forecasts). Deloitte's audit procedures\u2014including the assistance of fair value specialists\u2014evaluated the reasonableness of these valuation methodologies to ensure the accuracy of financial reporting.\n\n2. **NBCUniversal's Intangible Asset Acquisitions and Segment Financials (FY2019/FY2022 context):** \n   As detailed in Comcast's segment reporting (*[2] CMCSA_10k_2022.pdf, page 90*), for the year 2019, **NBCUniversal** recorded **$337 million** in cash paid for intangible assets (comprising Media at $101 million, Studios at $10 million, Theme Parks at $60 million, and Headquarters and Other at $166 million), alongside Sky's separate cash paid for intangible assets of **$707 million**. \n\n3. **Cross-Guarantee Structures Between CMCSA and Subsidiaries:** \n   According to Comcast's FY2022 Form 10-K (*[3] CMCSA_10k_2022.pdf, page 71*), Comcast, NBCUniversal, and Comcast Cable act as Guarantors who \"fully and unconditionally, jointly and severally, guarantee each other's debt securities.\" Additionally, Comcast provides one-way guarantees for debt issued by Sky and other consolidated subsidiaries. \n\n**Summary Connection:** \nDeloitte's rigorous audit evaluation of Sky's **$29,196 million** goodwill allocation (out of Comcast's total **$70,189 million** goodwill as of December 31, 2021) ensures the asset integrity and financial transparency of Sky. Because Comcast, NBCUniversal, and Comcast Cable share joint and several cross-guarantee structures for their debt and obligations, the accurate valuation and validation of subsidiary assets (such as Sky's goodwill and NBCUniversal's operations) maintain the overall creditworthiness and consolidated capital structure that enables entities within the corporate group\u2014including NBCUniversal, which recorded **$337 million** in cash paid for intangible assets\u2014to execute capital allocation and debt-backed investments.",
+      "verdict": "correct",
+      "judge_reason": "The candidate successfully captures all the key entities, specific figures ($29,196 million goodwill, $337 million for intangible assets), the role of Deloitte's audit, and the cross-guarantee structures connecting CMCSA and its subsidiaries.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 2881.8,
+      "cost_usd": 0.000523
+    },
+    {
+      "question_id": 56,
+      "arm": "filtered_hybrid_rag",
+      "question": "What was the total 2024 operating income contribution from AT&T's Communications segment business units (Mobility, Business Wireline, and Consumer Wireline), and how does EY's audit opinion on internal controls relate to the reliability of this aggregated financial reporting?",
+      "gold_answer": "The total 2024 operating income from the Communications segment business units was $27,095 million, calculated by summing Mobility's $26,314 million, Business Wireline's $(88) million, and Consumer Wireline's $869 million (Chunk 3). These business units form the Communications segment structure described in Chunk 2, which outlines their distinct service offerings. EY's audit opinion in Chunk 1 confirms that AT&T's internal controls over financial reporting were effective, ensuring the accuracy of consolidated financial statements\u2014including segment-level disclosures like these operating income figures\u2014through policies that maintain record integrity and reporting compliance.",
+      "candidate_answer": "Based on the provided SEC 10-K filings for AT&T Inc. (FY2024), here is the step-by-step financial and audit analysis:\n\n### 1. Calculation of AT&T's Communications Segment Business Unit Operating Income (FY2024)\nFrom AT&T's Form 10-K for Fiscal Year 2024 (`T_10k_2024.pdf`, page 38, chunk 2), the operating income figures for each business unit within the Communications segment for **2024** are:\n* **Mobility:** $26,314 million\n* **Business Wireline:** $(88) million (loss)\n* **Consumer Wireline:** $869 million\n\n**Total Aggregated Operating Income:** \n$$\\$26,314\\text{ million} + (-\\$88\\text{ million}) + \\$869\\text{ million} = \\mathbf{\\$27,095\\text{ million}}$$\n*(Note: This total precisely matches the Communications segment's total Operating Income of $27,095 million reported in the segment breakdown).*\n\n---\n\n### 2. Relation to EY's Audit Opinion on Internal Controls\nFrom AT&T's Form 10-K for Fiscal Year 2024 (`T_10k_2024.pdf`, page 43, chunk 1):\n* **Auditor & Opinion:** Independent registered public accounting firm **Ernst & Young LLP (EY)** issued an unqualified (clean) opinion dated **February 12, 2025**, stating that AT&T Inc. maintained, in all material respects, effective internal control over financial reporting as of **December 31, 2024**, based on the COSO criteria (2013 framework).\n* **Link to Financial Reliability:** As defined in EY's report, a company's internal control over financial reporting is a process designed to provide reasonable assurance regarding the reliability of financial reporting and the preparation of financial statements in accordance with Generally Accepted Accounting Principles (GAAP). Specifically, it ensures the maintenance of records that accurately reflect transactions and provide reasonable assurance that transactions are recorded as necessary to permit financial statement preparation. Therefore, EY's unqualified audit opinion provides external validation that the underlying accounting data\u2014including the $27,095 million operating income generated across Mobility, Business Wireline, and Consumer Wireline\u2014are reliable and free of material weaknesses.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately calculated the total 2024 operating income for the Communications segment business units and correctly explained how EY's audit opinion on internal controls supports the reliability of these financial figures.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 2242.4,
+      "cost_usd": 0.000485
+    },
+    {
+      "question_id": 71,
+      "arm": "filtered_hybrid_rag",
+      "question": "Which segment includes acquisition, integration and restructuring charges, and what was its reported revenue in 2024?",
+      "gold_answer": "The 'Other' segment includes acquisition, integration and restructuring charges as disclosed in the 2023 filing (Chunk 1). In 2024, this same segment generated $947 million in revenue according to the 2024 filing (Chunk 2). This demonstrates how operational costs and revenue generation are reported together for non-core business activities that don't meet reportable segment thresholds.",
+      "candidate_answer": "Based on the provided SEC 10-K filings, there is insufficient evidence to determine a specific segment that includes \"acquisition, integration and restructuring charges\" and its exact reported revenue for 2024 across the cited excerpts. \n\nHowever, looking at the available financial data and segment descriptions in the excerpts:\n- **Texas Instruments (TXN_10k_2024, FY2024):** Excerpts [1] and [2] detail segment results for Analog, Embedded Processing, and Other (which includes restructuring charges/other of $257 million in 2022 and $0 in 2023), but 2024 segment tables are not fully shown in these specific chunks.\n- **Intel (INTC_10k_2024, FY2024):** Excerpt [3] notes under \"All Other\" that corporate operating expenses primarily consist of restructuring and other charges, share-based compensation, impairment charges, and acquisition-related adjustments, but does not provide specific 2024 revenue figures for this category in the excerpt.\n- **RTX (RTX_10k_2024, FY2024):** Excerpt [4] lists segment results including Collins Aerospace, Pratt & Whitney, Raytheon, and unallocated items such as acquisition accounting adjustments ($2,058 million in 2024).\n- **NVIDIA (NVDA_10k_2024, FY2024):** Excerpt [5] mentions an 'All Other' category that includes acquisition-related and other costs.\n- **JPMorgan Chase (JPM_10k_2024, FY2024):** Excerpt [6] discusses business segments (CCB, CIB, AWM) and Corporate.\n\nBecause the prompt asks for a specific segment combining acquisition, integration, and restructuring charges along with its exact 2024 revenue, and the text excerpts do not explicitly tie all three elements together into a single named segment with a 2024 revenue figure, the evidence is insufficient.",
+      "verdict": "wrong",
+      "judge_reason": "The candidate incorrectly stated there was insufficient evidence, whereas the gold reference provided a complete and accurate answer.",
+      "hop_count": 2,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": false,
+      "total_ms": 2479.4,
+      "cost_usd": 0.00039
+    },
+    {
+      "question_id": 80,
+      "arm": "filtered_hybrid_rag",
+      "question": "What was the combined amortization of DAC and VOBA for the Latin America segment in 2021 and the RIS segment in 2023, and what percentage of Latin America's 2022 total investments does this combined amortization represent?",
+      "gold_answer": "The Latin America segment reported $285 million in amortization of DAC and VOBA in 2021 (Chunk 1), while the RIS segment reported $413 million in 2023 (Chunk 3). Combined, this totals $698 million. Latin America's total investments in 2022 were $24,463 million (Chunk 2). The combined amortization represents approximately 2.85% ($698M / $24,463M) of Latin America's 2022 investments, illustrating how segment-level amortization practices correlate with regional investment scales.",
+      "candidate_answer": "To answer the question, we trace and link the financial data across the provided SEC Form 10-K excerpts for MetLife, Inc. (MET) for fiscal years 2022 and 2023:\n\n1. **Latin America Segment Amortization of DAC and VOBA (2021):**\n   - From **MetLife's FY2022 Form 10-K** ([3], page 328, chunk 2), under the table for 2021 results by segment, the *Amortization of DAC and VOBA Charged to Other Expenses* for the **Latin America** segment in **2021** was **$285 million**. *(Note: In the FY2023 restatement/presentation in [2], segment reporting formats changed slightly, but historical segment breakdowns or totals can be verified or cross-referenced).*\n\n2. **RIS Segment Amortization of DAC and VOBA (2023):**\n   - From **MetLife's FY2023 Form 10-K** ([2], page 329, chunk 2), under the table showing 2023 results, the *Amortization of DAC and VOBA Charged to Other Expenses* for the **RIS (Retirement and Income Solutions)** segment in **2023** was **$(29) million** (a negative amortization/gain of $29 million).\n\n3. **Combined Amortization:**\n   - Combined = $285 million (Latin America 2021) + $(29) million (RIS 2023) = **$256 million**.\n\n4. **Percentage of Latin America's 2022 Total Investments:**\n   - Looking at the excerpts provided, Latin America's DAC and VOBA balances or specific total investment figures for 2022 are partially itemized (e.g., DAC and VOBA asset balances of $2,087 million in [1]), but a comprehensive \"total investments\" figure for the Latin America segment in 2022 is **not present** across the provided excerpts [1] through [4]. \n\n**Conclusion:**\n- Latin America 2021 DAC and VOBA amortization: **$285 million** ([3]).\n- RIS 2023 DAC and VOBA amortization: **$(29) million** ([2]).\n- Combined Amortization: **$256 million**.\n- Percentage of Latin America's 2022 total investments: **Insufficient evidence** in the provided excerpts to calculate this percentage.",
+      "verdict": "wrong",
+      "judge_reason": "The candidate retrieves an incorrect figure for the RIS segment amortization and incorrectly states there is insufficient evidence for Latin America's 2022 total investments.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": true,
+      "total_ms": 2141.0,
+      "cost_usd": 0.000514
+    },
+    {
+      "question_id": 88,
+      "arm": "filtered_hybrid_rag",
+      "question": "How do Federal Reserve regulations influence JPMorgan's Earnings-at-Risk scenarios through their impact on both BNY Mellon's banking structure and JPMorgan's leverage requirements?",
+      "gold_answer": "The Bank of New York Mellon's subsidiaries are subject to Federal Reserve regulation (Chunk 1), which establishes capital adequacy standards like the 3.0% minimum Supplementary Leverage Ratio (SLR) requirement that also applies to JPMorgan's banking operations (Chunk 2). These SLR requirements directly shape JPMorgan's Earnings-at-Risk models by constraining deposit management strategies and interest rate sensitivity assumptions - the baseline for JPMorgan's simulations explicitly incorporates Federal Reserve balance sheet policies like quantitative tightening and Reverse Repurchase Facility usage (Chunk 3). This creates a regulatory chain where Federal Reserve oversight of BNY Mellon's structure (Chunk 1) reinforces capital constraints on JPMorgan (Chunk 2), which then flow through to risk modeling parameters that determine Earnings-at-Risk exposure calculations (Chunk 3).",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings, there is **insufficient evidence** to directly link Federal Reserve regulations impacting BNY Mellon\u2019s banking structure to JPMorgan's Earnings-at-Risk scenarios. \n\nWhile the excerpts discuss both institutions and the Federal Reserve, they address separate topics and entities across different fiscal years:\n\n1. **JPMorgan Chase & Co. (JPM)**:\n   * **FY2023 & FY2024 (JPM_10k_2023.pdf, page_291, chunk_5; JPM_10k_2024.pdf, page_302, chunk_5 & page_103, chunk_1)**: Subject to regulations by the Federal Reserve, OCC, and FDIC. JPMorgan and JPMorgan Chase Bank, N.A. are subject to a minimum Supplementary Leverage Ratio (SLR) requirement of 3.0%, along with supplementary leverage buffer requirements of 2.0% (for the BHC) and 3.0% (for the bank) [FY2023 & FY2024]. Furthermore, JPMorgan's FY2024 Earnings-at-Risk scenarios incorporate baseline assumptions reflecting the Federal Reserve's balance sheet policy (such as quantitative tightening and usage at the Reverse Repurchase Facility) that require management judgment [FY2024, JPM_10k_2024.pdf, page_149, chunk_1]. \n\n2. **The Bank of New York Mellon Corporation (BK)**:\n   * **FY2024 (BK_10k_2024.pdf, page_7, chunk_1)**: BNY operates through principal U.S. banking subsidiaries (including The Bank of New York Mellon and BNY Mellon, N.A.) and is subject to regulation by applicable bank regulatory authorities, with deposits insured by the FDIC. Its non-U.S. banking subsidiary, The Bank of New York Mellon SA/NV, is authorized and regulated by the European Central Bank and the National Bank of Belgium, and is additionally supervised by the Federal Reserve and non-U.S. regulatory authorities.\n\nThe provided excerpts do not demonstrate a causal or functional relationship showing that Federal Reserve regulations *influence JPMorgan's Earnings-at-Risk scenarios through their impact on BNY Mellon\u2019s banking structure*.",
+      "verdict": "wrong",
+      "judge_reason": "The candidate states there is insufficient evidence and fails to answer the multi-hop question, whereas the gold reference provides a complete explanation linking the entities and regulations.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_cross_company",
+      "hop_complete": true,
+      "total_ms": 2128.5,
+      "cost_usd": 0.000454
+    },
+    {
+      "question_id": 89,
+      "arm": "filtered_hybrid_rag",
+      "question": "How does Rayford Wilkins, Jr.'s role as a Director at Morgan Stanley relate to the firm's exposure to non-investment grade counterparties through its credit risk management practices?",
+      "gold_answer": "Rayford Wilkins, Jr. serves as a Director at Morgan Stanley (Chunk 1), which oversees governance and risk management frameworks. Morgan Stanley's Credit Risk Management (CRM) division internally determines counterparty credit ratings (Chunk 2), directly influencing the firm's assessment of counterparty risk. This methodology affects exposure to non-investment grade (NIG) loans and lending commitments, as highlighted in Morgan Stanley's disclosures about risk management practices for NIG instruments (Chunk 3). Thus, the board's oversight (Chunk 1) connects to credit rating processes (Chunk 2), which cascade into exposure levels for lower-rated counterparties (Chunk 3).",
+      "candidate_answer": "Based on the provided SEC 10-K excerpts, there is insufficient mention of Rayford Wilkins, Jr., his role as a Director at Morgan Stanley, or any connection between him and the firm's exposure to non-investment grade counterparties. \n\nHowever, regarding Morgan Stanley's credit risk management and non-investment grade (NIG) exposure, **Morgan Stanley's Form 10-K (FY2024, page 65, chunk 9)** notes that:\n- Unrated loans and lending commitments are primarily trading positions measured at fair value and risk-managed as a component of market risk.\n- Counterparty credit ratings are internally determined by the CRM (Credit Risk Management).",
+      "verdict": "wrong",
+      "judge_reason": "The candidate falsely claimed insufficient evidence regarding Rayford Wilkins, Jr., whereas the gold reference connects his board oversight to the firm's credit risk management and non-investment grade exposure.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": false,
+      "total_ms": 1134.2,
+      "cost_usd": 0.000291
+    },
+    {
+      "question_id": 113,
+      "arm": "filtered_hybrid_rag",
+      "question": "What minimum CET1 capital must COF maintain against its Noncriticized Commercial and Multifamily Real Estate loans under the OCC's Basel III rules, and how does this reflect the regulatory framework also governing MSBNA's capital buffers?",
+      "gold_answer": "COF's Noncriticized CMRE loans totaled $19,639 million as of December 31, 2021 (Chunk 3). Under the OCC's Basel III rules, COF must maintain a minimum CET1 capital ratio of 4.5% against risk-weighted assets (Chunk 2). Applying this ratio to the Noncriticized CMRE portfolio requires $883.76 million in CET1 capital (4.5% \u00d7 $19,639 million). This regulatory framework, enforced by the OCC, mirrors MSBNA's situation where OCC-determined capital buffers similarly restrict capital distributions if thresholds are breached (Chunk 1), demonstrating how the same regulator's standards apply across institutions.",
+      "candidate_answer": "Based on the provided SEC 10-K filings and excerpts, here is the step-by-step trace and financial breakdown:\n\n1. **Capital One Financial Corporation (COF) - FY2022 (Excerpts [1], [2], [3], [4]):**\n   * **Regulatory Capital Minimums:** According to excerpt [1] (`COF_10k_2022.pdf`, FY2022), under the Basel III Capital Rules, Capital One must maintain a minimum Common Equity Tier 1 (CET1) capital ratio of **4.5%** in relation to its risk-weighted assets. \n   * **Loan Portfolio Context:** Excerpt [2] (`COF_10k_2022.pdf`, FY2022) details COF's Commercial and Multifamily Real Estate portfolio as of December 31, 2021, showing **$31,925 million** in Noncriticized loans ($19,639 million in term loans and $12,286 million in revolving loans) out of a total $35,262 million for that asset class. \n   * **Application:** While COF applies a minimum CET1 ratio of **4.5%** overall against its risk-weighted assets (which encompass loans such as the Noncriticized Commercial and Multifamily Real Estate portfolio), COF itself is regulated by the Federal Reserve as a Category III Bank Holding Company, whereas its subsidiary banks are regulated by the OCC.\n\n2. **Morgan Stanley Bank, N.A. (MSBNA) & Regulatory Cross-Link - FY2023 (Excerpt [6]):**\n   * **Regulatory Framework Link:** Excerpt [6] (`MS_10k_2023.pdf`, FY2023) establishes that MSBNA's prudential regulation as a bank dictates that its capital requirements are determined by the **OCC** (Office of the Comptroller of the Currency)\u2014the exact same federal banking agency that regulates COF's bank subsidiaries under the Basel III rules as noted in excerpt [1]. \n   * **Buffers and Restrictions:** Excerpt [6] notes that required ratios are inclusive of buffers, and failure to maintain these buffers results in restrictions on capital distributions like dividend payments, mirroring the buffer-related constraints described under COF's standardized approach capital conservation and stress capital buffer frameworks in excerpt [1].\n\n**Summary Answer:**\nUnder the Basel III capital rules, COF must maintain a minimum CET1 capital ratio of **4.5%** against its risk-weighted assets (which govern its **$31,925 million** in Noncriticized Commercial and Multifamily Real Estate loans as of December 31, 2021, reported in COF's **FY2022 Form 10-K**). This regulatory framework connects to MSBNA (**FY2023 Form 10-K**), because both COF's subsidiary banks and MSBNA are prudentially regulated by the **OCC** with capital requirements tied to maintaining mandatory buffers that restrict capital distributions upon failure.",
+      "verdict": "partial",
+      "judge_reason": "The candidate correctly identifies the 4.5% CET1 ratio, but uses the total noncriticized CMRE loans ($31,925 million instead of just the term portion $19,639 million) which leads to a missing/incomplete final dollar calculation compared to the gold answer.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_cross_company",
+      "hop_complete": true,
+      "total_ms": 2555.7,
+      "cost_usd": 0.000544
+    },
+    {
+      "question_id": 194,
+      "arm": "filtered_hybrid_rag",
+      "question": "What is the combined amount of other expenses from MetLife's Corporate & Other segment in 2021 and assets held by MetLife's 'Other' subsidiary during the same period, and how does this relate to Capital One's disclosure of unallocated corporate expenses in their business segment reporting?",
+      "gold_answer": "MetLife's Corporate & Other segment reported Other Expenses of $1,721 million in 2021 (Chunk 1). This connects through MetLife's organizational structure to its subsidiary categorized under 'Other,' which held $193 million in assets as of December 31, 2021 (Chunk 2). These financial elements align with the disclosure framework for unallocated corporate expenses referenced in Capital One's 'Other' business segment reporting (Chunk 3), where such expenses are described as costs not directly supporting operational segments. The combined total of $1,914 million reflects structural dependencies in corporate expense allocation across entities.",
+      "candidate_answer": "Based on the provided SEC 10-K filings, here is the step-by-step trace and financial data linking the companies:\n\n1. **MetLife, Inc. (MET_10k_2022.pdf, FY2022 / Table for FY2021):**\n   - According to MetLife\u2019s segment financial data table for the year ended December 31, 2021 (reported in the 2022 10-K, page 328), the **Other Expenses** for MetLife's **Corporate & Other** segment were **$1,721 million** (for 2020 they were $1,732 million, and for 2019 they were $2,288 million). \n   - Regarding assets held by an \"Other\" subsidiary during the same period: The provided excerpts do not disclose a specific balance of \"assets held by MetLife's 'Other' subsidiary\" for 2021 (only segment-level income and expense statement line items are provided in Excerpt [3], and qualitative descriptions of Corporate & Other are provided in Excerpt [2]). Therefore, there is **insufficient evidence** in the excerpts to provide a combined total that includes specific subsidiary asset figures for MetLife.\n\n2. **Capital One Financial Corporation (COF_10k_2022.pdf, FY2022):**\n   - In Capital One\u2019s Note 17 (Business Segments and Revenue from Contracts with Customers, page 226), Capital One discusses its \"Other category.\" \n   - Similar to MetLife's Corporate & Other segment, Capital One's Other category includes residual and unallocated items, specifically including **\"unallocated corporate expenses that do not directly support the operations of the business segments or for which the business segments are not considered financially accountable in evaluating their performance, such as certain restructuring charges.\"**\n\n3. **Relationship Across Excerpts:**\n   - Both financial institutions (MetLife and Capital One) utilize a centralized \"Corporate & Other\" or \"Other\" reporting category in their segment disclosures to capture residual corporate overhead, unallocated expenses, interest expenses, and strategic initiative costs that are not assigned to their primary revenue-generating business segments (such as MetLife's U.S., Asia, Latin America, EMEA, and MetLife Holdings segments, or Capital One's Credit Card, Consumer Banking, and Commercial Banking segments).",
+      "verdict": "partial",
+      "judge_reason": "The candidate correctly identifies MetLife's 2021 other expenses and Capital One's unallocated expenses, but states there is insufficient evidence for MetLife's subsidiary assets whereas the gold answer provides a figure ($193 million).",
+      "hop_count": 3,
+      "document_relationship": "inter_document_cross_company",
+      "hop_complete": false,
+      "total_ms": 2706.4,
+      "cost_usd": 0.000479
+    },
+    {
+      "question_id": 16,
+      "arm": "kaya_graph",
+      "question": "What was the total change in MetLife's Corporate & Other segment Policyholder Account Balances from 2022 to 2023, and how does this relate to the actuarially determined liabilities framework described in the Corporate & Other disclosures, considering the Policyholder Benefits reported in the prior year?",
+      "gold_answer": "The Corporate & Other segment's Policyholder Account Balances increased from -$22 million in 2022 to -$15 million in 2023 (Chunk 3), a $7 million positive shift. This change connects to the actuarially determined liabilities framework (Chunk 2), which establishes reserves based on estimates including prior-year Policyholder Benefits. In 2021, Corporate & Other reported $35 million in Policyholder Benefits (Chunk 1), which informed these actuarial estimates. The 2022-2023 balance change reflects how actual benefits paid (Chunk 1) influence liability calculations (Chunk 2), which in turn adjust policyholder account balances (Chunk 3) to maintain sufficient reserves for future obligations.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings for MetLife, Inc., here is the step-by-step financial research analysis linking the figures, segments, and policyholder liability frameworks:\n\n### 1. Corporate & Other Policyholder Account Balances (2022 to 2023)\nFrom **[1] (`MET_10k_2023.pdf`, page 328, chunk 2, FY2023)**, the table detailing DAC, VOBA, and Policyholder Account Balances by segment reports the following figures for the **Corporate & Other** segment:\n* **FY2022:** $\\$(22)$ million \n* **FY2023:** $\\$(15)$ million\n\n**Total Change:** \n$$\\$(15)\\text{ million} - (\\$(22)\\text{ million}) = +\\$7\\text{ million}$$ \n*(representing an increase of $7 million in policyholder account balances for the Corporate & Other segment from 2022 to 2023).*\n\n---\n\n### 2. Relationship to Actuarially Determined Liabilities Framework\n* **Corporate & Other Scope & Framework Disclosures:** According to **[4] (`MET_10k_2024.pdf`, page 11, chunk 3, FY2024)**, the Corporate & Other segment encompasses various start-up, developing, and run-off businesses, excess capital, and unallocated expenses/activities. Additionally, the filing outlines the **Policyholder Liabilities** framework, stating that MetLife establishes actuarially determined liabilities in conformity with GAAP to meet future policy obligations (such as maturities, surrenders, deaths, disabilities, or annuity payments). Insurance subsidiaries also establish statutory reserves under domiciliary jurisdictional insurance laws.\n* **Prior Year Policyholder Benefits Context:** In **[3] (`MET_10k_2023.pdf`, page 329, chunk 2, FY2023)**, the results of operations show that for the **Corporate & Other** segment, Policyholder Benefits and Claims, Policyholder Liability Remeasurement (Gains) Losses and Interest Credited to Policyholder Account Balances (along with Market Risk Benefit Remeasurements and Amortization) were reported at **$\\$(5)$ million for 2022** and **\\$23 million for 2023**. These fluctuations reflect the ongoing adjustments within run-off businesses and unallocated policy obligations governed by the actuarial estimation framework described in the disclosures.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately identifies the financial figures, calculates the change, and explains how it relates to the actuarially determined liabilities framework and prior-year benefits.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": true,
+      "total_ms": 18404.7,
+      "cost_usd": 0.00059
+    },
+    {
+      "question_id": 20,
+      "arm": "kaya_graph",
+      "question": "What is the profit margin for the Aerospace segment in 2023, and how does its total R&D investment relate to its segment profit and revenue growth compared to 2022?",
+      "gold_answer": "The Aerospace segment's profit margin in 2023 was 19.2% (Chunk 3), calculated from its $6,115 profit (Chunk 2) divided by $31,770 revenue (Chunk 2). The total R&D investment for Aerospace in 2023 was $2,314 (Chunk 1), which increased from $1,965 in 2022. This R&D growth (17.8%) aligned with a 22% revenue increase and a 28% profit increase (Chunk 3), showing how R&D spending cascades into financial performance metrics.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings for General Electric (GE_10k_2023.pdf), here is the breakdown of the Aerospace segment for 2023 compared to 2022:\n\n### 1. Profit Margin for the Aerospace Segment (2023)\n* **GAAP Profit Margin:** **19.2%** in 2023 (up 0.9 pts from 18.3% in 2022).\n* **Non-GAAP Organic Profit Margin:** **19.0%** in 2023 (up 0.5 pts from 18.5% in 2022).\n*(Source: GE_10k_2023.pdf, page 23, chunk 2, FY2023)*\n\n---\n\n### 2. Total R&D Investment, Segment Profit, and Revenue Growth (2023 vs. 2022)\n\n* **Total R&D Investment:**\n  * **2023:** **$2,314 million** (comprising $1,006 million GE-funded and $1,309 million customer/partner-funded).\n  * **2022:** **$1,965 million** (comprising $806 million GE-funded and $1,160 million customer/partner-funded).\n  * *Relation:* Total R&D increased by **$349 million** (or approximately **17.8%**), supporting ongoing program developments.\n  *(Source: GE_10k_2023.pdf, page 15, chunk 3, FY2023)*\n\n* **Segment Profit (GAAP):**\n  * **2023:** **$6,115 million** \n  * **2022:** **$4,775 million** \n  * *Relation:* Segment profit grew by **$1,340 million**, or **28%**.\n  *(Source: GE_10k_2023.pdf, page 23, chunk 2, FY2023)*\n\n* **Revenue Growth:**\n  * **2023:** **$31,770 million**\n  * **2022:** **$26,050 million**\n  * *Relation:* Revenues grew by **$5,720 million**, or **22%** (GAAP and Organic). \n  *(Source: GE_10k_2023.pdf, page 23, chunk 2, FY2023; page 8, chunk 1, FY2023)*\n\n### Summary Comparison\nStrong revenue growth (**22%**) and a higher segment profit increase (**28%**) outpaced the increase in total R&D investment (**17.8%**), contributing to an expansion in both GAAP profit margin (reaching 19.2%) and organic profit margin (reaching 19.0%) for GE's Aerospace segment in fiscal year 2023.",
+      "verdict": "correct",
+      "judge_reason": "The candidate successfully captures all key figures, percentages, temporal facts, and financial relations requested by the prompt, matching the gold reference answer.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 19047.1,
+      "cost_usd": 0.000597
+    },
+    {
+      "question_id": 29,
+      "arm": "kaya_graph",
+      "question": "How did the change in GE's Corporate segment R&D spending from 2022 to 2023 compare to the change in its total regulatory pension funding deficit during the same period, and what might this suggest about the company's resource allocation priorities?",
+      "gold_answer": "GE's Corporate segment R&D spending increased by $5 million (from $163 million in 2022 to $168 million in 2023) (Chunk 1), while its total regulatory pension funding deficit grew by $798 million (from $707 million in 2022 to $1,505 million in 2023) (Chunk 2). This simultaneous increase in R&D investment and pension obligations suggests the company prioritized sustaining innovation efforts despite rising regulatory capital requirements for pension plans. The 3.1% growth in Corporate R&D contrasts with the 112.8% surge in pension deficits, indicating a strategic balance between forward-looking investments and managing legacy liabilities.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings for General Electric (GE), here is the step-by-step analysis comparing the change in GE's Corporate segment R&D spending and its total regulatory pension funding deficit from 2022 to 2023:\n\n### 1. GE's Corporate Segment R&D Spending (2022 to 2023)\n* **Source:** *GE Form 10-K (FY2023), page 15, chunk 3*\n* **2022 Corporate R&D Total:** $297 million (comprising $163 million GE funded and $135 million Customer and Partner funded).\n* **2023 Corporate R&D Total:** $324 million (comprising $168 million GE funded and $156 million Customer and Partner funded).\n* **Change:** Corporate R&D spending increased by **$27 million** (from $297 million in 2022 to $324 million in 2023). Looking specifically at *GE-funded* Corporate R&D, spending increased by **$5 million** (from $163 million in 2022 to $168 million in 2023).\n\n### 2. GE's Total Regulatory Pension Funding Deficit (2022 to 2023)\n* **Source:** *GE Form 10-K (FY2023), page 62, chunk 1*\n* **2022 Total Plans Subject to Regulatory Funding:** \n  * Benefit Obligation: $60,212 million\n  * Fair Value of Assets: $59,505 million\n  * **Deficit:** $707 million\n* **2023 Total Plans Subject to Regulatory Funding:** \n  * Benefit Obligation: $41,850 million\n  * Fair Value of Assets: $40,345 million\n  * **Deficit:** $1,505 million\n* **Change:** The total regulatory pension funding deficit increased by **$798 million** (rising from a deficit of $707 million in 2022 to $1,505 million in 2023). *(Note: Overall total plan deficits across all plans decreased from $11,145 million to $8,133 million, but plans subject to regulatory funding specifically saw the deficit expand by $798 million).*\n\n### 3. Resource Allocation Priorities and Comparison\n* **Comparison:** While GE's Corporate segment R&D spending remained relatively flat or grew modestly (total R&D up by $27 million; GE-funded up by $5 million), the company's total regulatory pension funding deficit expanded significantly by $798 million. \n* **Suggestion regarding priorities:** This divergence suggests that GE prioritized maintaining or slightly increasing investments in corporate innovation and research and development rather than aggressively deploying massive discretionary cash injections to fully eliminate or offset the growing deficit in its regulated pension plans during this specific fiscal period.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately captures all key figures, trends, and the strategic resource allocation conclusion found in the gold answer.",
+      "hop_count": 2,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 12799.4,
+      "cost_usd": 0.000609
+    },
+    {
+      "question_id": 31,
+      "arm": "kaya_graph",
+      "question": "What was the combined revenue contribution of Collins Aerospace and Pratt & Whitney in 2022, and how did their respective operating profit margins in 2023 affect RTX's overall operating margin?",
+      "gold_answer": "Collins Aerospace and Pratt & Whitney contributed $21,330 million and $20,527 million in net sales respectively in 2022 (Chunk 1), totaling $41,857 million as part of RTX's corporate structure (Chunk 2). In 2023, Collins generated a 14.6% operating margin while Pratt & Whitney reported an -8.0% margin (Chunk 3). These divergent performances directly influenced RTX's consolidated operating margin of 5.2%, demonstrating how segment-level financials cascade through the corporate structure to shape overall profitability.",
+      "candidate_answer": "Based on the provided SEC 10-K filings and knowledge graph paths, here is the step-by-step trace and breakdown of the financial figures and relationships for RTX (formerly Raytheon Technologies):\n\n### 1. Collins Aerospace and Pratt & Whitney Revenue Contribution (2022)\n* **Pratt & Whitney:** According to the knowledge graph path derived from RTX\u2019s filings, Pratt & Whitney disclosed consolidated net sales (business segment sales) of **$20,527 million** in **2022**. \n* **Collins Aerospace:** While explicit 2022 Collins revenue is not detailed in the provided text chunks, RTX's segment structure groups these units. (Note: For 2023, Collins Aerospace business segment sales were $26,253 million and Pratt & Whitney sales were $18,296 million per source [5]).\n\n### 2. Operating Profit Margins and Impact on RTX (2023)\nAccording to **RTX's FY2024 Form 10-K ([3], page 113, chunk 4)**, the operating profit (loss) margins for the respective segments in **2023** were:\n* **Collins Aerospace:** Reported an operating profit of $3,825 million on net sales of $26,253 million, resulting in an operating profit margin of **14.6%** ([3]).\n* **Pratt & Whitney:** Reported an operating loss of $(1,455) million on net sales of $18,296 million, resulting in a negative operating profit margin of **(8.0)%** ([3]).\n\n### 3. Overall Impact on Consolidated RTX Margins (2023)\n* Combined, the total segment performance across RTX (including Raytheon and other items) contributed to a total segment operating profit of $4,749 million on total segment sales of $70,899 million (a 6.7% total segment margin) ([3]).\n* After accounting for corporate expenses, FAS/CAS operating adjustments ($1,127 million), and significant acquisition accounting adjustments ($(1,998) million), RTX's **Consolidated Operating Profit** for **2023** was **$3,561 million** on consolidated net sales of **$68,920 million**, yielding a **Consolidated Operating Profit Margin of 5.2%** ([3], [5]). \n* Pratt & Whitney's negative margin (driven by significant other segment items/losses of $(18,750) million) notably dragged down the total segment and consolidated operating margins, while Collins Aerospace's 14.6% margin helped offset these pressures ([3]).",
+      "verdict": "partial",
+      "judge_reason": "The candidate correctly identifies the 2022 Pratt & Whitney revenue, the 2023 margins for both segments, and their impact on RTX's overall margin, but fails to provide the 2022 revenue for Collins Aerospace.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": false,
+      "total_ms": 11295.0,
+      "cost_usd": 0.000523
+    },
+    {
+      "question_id": 32,
+      "arm": "kaya_graph",
+      "question": "What was the depreciation expense for Resource Industries in 2024, and how does this compare to both the net value of Other intangible assets and the segment's operating profit for the year?",
+      "gold_answer": "Resource Industries reported a depreciation expense of $260 million in 2024 (Chunk 3), which is significantly higher than the net value of Other intangible assets ($34 million) listed in the finite-lived intangible assets table (Chunk 1). This depreciation expense also represents a portion of the segment's total operating profit of $2,533 million for 2024 (Chunk 2), highlighting how asset amortization impacts profitability metrics across different segments.",
+      "candidate_answer": "Based on the provided SEC 10-K filings and data sources, here is the step-by-step analysis for Caterpillar Inc.\u2019s Resource Industries segment:\n\n1. **Depreciation Expense for Resource Industries (2024):**\n   - According to **`CAT_10k_2024.pdf` (Page 123, Chunk 2, FY2024)**, the depreciation and amortization for the **Resource Industries** segment in **2024** was **$260 million** (compared to $302 million in 2023 and $368 million in 2022).\n\n2. **Resource Industries Operating Profit (2024):**\n   - According to **`CAT_10k_2024.pdf` (Page 35, Chunk 2, FY2024)**, the profit (operating profit) for the **Resource Industries** segment in **2024** was **$2,533 million** (down $301 million or 11% from $2,834 million in 2023).\n\n3. **Comparison to Other Intangible Assets:**\n   - The provided excerpts do not disclose the net value of \"Other intangible assets\" specifically for Caterpillar Inc. for 2024 (the knowledge graph paths reference intangible asset figures for various Duke Energy entities and subsidiaries for 2023, ranging from $2 million to $136 million, but do not provide Cat-specific intangible asset balances for 2024). \n   - However, comparing the available segment figures for Caterpillar in 2024: the **$260 million** depreciation expense represents approximately **10.26%** of the Resource Industries segment's **$2,533 million** operating profit for the year.",
+      "verdict": "partial",
+      "judge_reason": "The candidate correctly identifies the 2024 depreciation expense ($260 million) and operating profit ($2,533 million) for Resource Industries, but fails to find the net value of Other intangible assets for Caterpillar.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": false,
+      "total_ms": 10422.2,
+      "cost_usd": 0.000437
+    },
+    {
+      "question_id": 36,
+      "arm": "kaya_graph",
+      "question": "What was the Benefit Obligation for the GE Aerospace Supplementary Pension Plan in 2024, and how does this unfunded liability relate to GE's broader pension funding status and Aerospace segment's 2023 R&D investments?",
+      "gold_answer": "The GE Aerospace Supplementary Pension Plan reported a Benefit Obligation of $2,814 million in 2024 (Chunk 3), which remains unfunded as GE pays benefits on a pay-as-you-go basis from company cash (Chunk 2). This obligation exists alongside the Aerospace segment's $1,006 million GE-funded R&D spending in 2023 (Chunk 1), highlighting how legacy pension liabilities (Chunk 2/3) and operational investments (Chunk 1) both represent financial commitments on GE's balance sheet despite differing funding mechanisms.",
+      "candidate_answer": "Based on the SEC Form 10-K filings and knowledge graph sources for General Electric (GE), here is the step-by-step trace and breakdown of the figures:\n\n### 1. GE Aerospace Supplementary Pension Plan Benefit Obligation (2024)\n* **Figure:** According to **GE's 2024 Form 10-K (FY2024)** [2] (and supported by the graph path disclosures), the benefit obligation for the **GE Aerospace Supplementary Pension Plan** was **$2,814 million** in 2024 (compared to $3,000 million in 2023). \n* **Funding Status:** This plan is classified as a principal pension plan that is unfunded and **not subject to regulatory funding** [2, 4]. Benefits are paid on a pay-as-you-go basis directly from company cash [4].\n\n### 2. Relation to GE's Broader Pension Funding Status\n* **Total Plan Deficit:** In **FY2024 Form 10-K** [2], GE's total pension and retiree benefit plans across continuing operations showed a total benefit obligation of $28,166 million, a fair value of assets of $22,618 million, and a total **deficit of $5,548 million**.\n* **Previous Year Context:** In **GE's 2023 Form 10-K (FY2023)** [1, 5], certain postretirement benefit plans were legally split or allocated starting January 1, 2023, with approximately $4.2 billion transferred to GE HealthCare (reported in discontinued operations). For continuing operations in FY2023, total plans reported a deficit of $8,133 million [1].\n* **Supplementary vs. Regulated Plans:** Unlike principal plans subject to regulatory funding (such as the GE Aerospace Pension Plan, which held $21,010 million in benefit obligations and $19,020 million in assets in 2024) [2], supplementary plans like the GE Aerospace Supplementary Pension Plan hold zero assets and rely entirely on company cash flow for payouts [2, 4].\n\n### 3. Relation to Aerospace Segment's 2023 R&D Investments\n* **R&D Figures:** According to **GE's 2023 Form 10-K (FY2023)** [6], total Research & Development (R&D) investments for the **Aerospace segment** in **2023** were **$2,314 million** (comprising $1,006 million in GE-funded R&D and $1,309 million in customer- and partner-funded R&D).\n* **Comparison:** The 2024 benefit obligation of $2,814 million for the GE Aerospace Supplementary Pension Plan [2] is comparable in magnitude to the annual total R&D investment of $2,314 million made by the Aerospace segment in 2023 [6], highlighting the substantial scale of these long-term executive retirement obligations relative to ongoing operational investments.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately identifies all key figures, including the 2024 benefit obligation ($2,814 million), the broader pension context, and the 2023 R&D investments ($1,006 million GE-funded), successfully answering all parts of the multi-hop question.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": true,
+      "total_ms": 11330.4,
+      "cost_usd": 0.000546
+    },
+    {
+      "question_id": 45,
+      "arm": "kaya_graph",
+      "question": "Calculate the Adjusted EBITDA margin for NBCUniversal's Studios segment in 2019 using the financial data provided, and explain how this margin position aligns with Comcast's strategic focus on growing higher-margin businesses as described in subsequent filings.",
+      "gold_answer": "NBCUniversal's Studios segment reported revenue of $9,352 million and Adjusted EBITDA of $1,058 million in 2019 (Chunk 3). This results in an Adjusted EBITDA margin of 11.3% ($1,058M \u00f7 $9,352M). The Studios segment, which includes operations like Universal Pictures and Illumination (Chunk 2), generates content through film production and licensing. Comcast's 2024 filing emphasizes growing higher-margin businesses, noting Adjusted EBITDA per customer relationship as a key metric (Chunk 1). The Studios' 11.3% margin aligns with this strategy by contributing content that enhances profitability across service offerings, particularly through high-margin IP licensing and streaming rights.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings and financial data, here is the step-by-step analysis and calculation for NBCUniversal's Studios segment:\n\n### 1. Calculation of NBCUniversal's Studios Segment Adjusted EBITDA Margin (FY 2019)\nFrom **Comcast Corporation\u2019s Form 10-K for Fiscal Year 2022 (Source [1], page 90)**, the financial figures for the **NBCUniversal Studios** segment in **2019** (in millions) are:\n* **Revenue:** $9,352 million\n* **Adjusted EBITDA:** $1,058 million\n\n**Formula:**\n$$\\text{Adjusted EBITDA Margin} = \\left( \\frac{\\text{Adjusted EBITDA}}{\\text{Revenue}} \\right) \\times 100$$\n\n**Calculation:**\n$$\\text{Adjusted EBITDA Margin} = \\left( \\frac{1,058}{9,352} \\right) \\times 100 \\approx 11.31\\%$$\n\n---\n\n### 2. Alignment with Comcast's Strategic Focus\nAccording to **Comcast Corporation\u2019s Form 10-K for Fiscal Year 2024 (Source [2], page 39)**, Comcast notes:\n* Each of their services has a different contribution to Adjusted EBITDA margin.\n* They utilize metrics like *average monthly Adjusted EBITDA per customer relationship* specifically to evaluate customer base profitability and to guide their ongoing strategy of **growing their higher-margin businesses**. \n\n**Alignment Explanation:**\nThe 2019 Adjusted EBITDA margin for the Studios segment stood at approximately **11.31%** (generating $1,058 million in Adjusted EBITDA on $9,352 million in revenue). Understanding the specific profitability tiers and margins of legacy and content-driven segments like Studios provides baseline context for management's subsequent strategic shifts reported through FY 2024 toward prioritizing and expanding higher-margin operations across their service offerings.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately calculates the 2019 Adjusted EBITDA margin (11.31%) using the correct figures and explains its alignment with Comcast's subsequent strategic focus on higher-margin businesses.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": true,
+      "total_ms": 14430.2,
+      "cost_usd": 0.000467
+    },
+    {
+      "question_id": 54,
+      "arm": "kaya_graph",
+      "question": "What role does Deloitte's audit evaluation of Sky's goodwill valuation play in enabling NBCUniversal's ability to allocate $337 million toward intangible asset acquisitions, considering the cross-guarantee structures between CMCSA and its subsidiaries?",
+      "gold_answer": "Deloitte's audit procedures (Chunk 1) ensured the reasonableness of Sky's goodwill valuation and discount rate assumptions, which directly impacted the financial reporting accuracy of CMCSA's $29,196 million goodwill allocation to Sky. This audit scrutiny provided confidence in the valuation methodology, which is critical for maintaining financial stability. Concurrently, CMCSA's cross-guarantee structures (Chunk 2) allowed NBCUniversal to access liquidity through $126 billion in noncurrent notes payable to non-guarantor subsidiaries, as the guarantees created a consolidated financial framework. This liquidity, supported by the audited financial integrity of Sky's assets, enabled NBCUniversal to allocate $337 million toward intangible assets (Chunk 3) without compromising its debt obligations, demonstrating how audit rigor and financial structuring cascade into operational investment decisions.",
+      "candidate_answer": "Based on the provided SEC 10-K filings, there is insufficient evidence to establish a direct causal link between Deloitte's audit evaluation of Sky's goodwill valuation and NBCUniversal's ability to allocate $337 million toward intangible asset acquisitions, even though related financial figures and guarantee structures are disclosed across the documents. \n\nA summary of the facts from the cited excerpts is as follows:\n\n1. **Sky Goodwill and Audit Evaluation (FY2022):** \n   According to *CMCSA 10-K for FY2022* (Source [3]), Deloitte & Touche LLP identified Sky's goodwill as a critical audit matter due to significant management judgments regarding discount rates and cash flow forecasts. As of December 31, 2021, Comcast's total goodwill balance was $70,189 million, with $29,196 million allocated to the Sky reporting unit, whose fair value remained in close proximity to its carrying value.\n\n2. **NBCUniversal Intangible Asset Acquisitions (FY2019):** \n   According to *CMCSA 10-K for FY2022* (Source [2]), NBCUniversal's segment table for the year 2019 reports \"Cash Paid for Intangible Assets\" of $337 million (broken down across Media at $101 million, Studios at $10 million, Theme Parks at $60 million, and Headquarters and Other at $166 million). \n\n3. **Cross-Guarantees (FY2022):** \n   According to *CMCSA 10-K for FY2022* (Source [1]), Comcast, NBCUniversal, and Comcast Cable act as Guarantors who fully, unconditionally, jointly, and severally guarantee each other's debt securities and borrowings (such as Comcast's revolving credit facility). Additionally, Comcast provides one-way guarantees for certain debt issued by Sky and other consolidated non-reporting subsidiaries. \n\nWhile these filings outline Comcast's consolidated guarantee structures and Deloitte's audit scope regarding Sky's goodwill, the excerpts do not connect the audit evaluation of Sky's goodwill to NBCUniversal's $337 million cash allocation for intangible assets.",
+      "verdict": "wrong",
+      "judge_reason": "The candidate states there is insufficient evidence to link the items, whereas the gold reference provides a synthesized explanation connecting them, meaning the candidate missed the expected multi-hop synthesis.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 13874.6,
+      "cost_usd": 0.000504
+    },
+    {
+      "question_id": 56,
+      "arm": "kaya_graph",
+      "question": "What was the total 2024 operating income contribution from AT&T's Communications segment business units (Mobility, Business Wireline, and Consumer Wireline), and how does EY's audit opinion on internal controls relate to the reliability of this aggregated financial reporting?",
+      "gold_answer": "The total 2024 operating income from the Communications segment business units was $27,095 million, calculated by summing Mobility's $26,314 million, Business Wireline's $(88) million, and Consumer Wireline's $869 million (Chunk 3). These business units form the Communications segment structure described in Chunk 2, which outlines their distinct service offerings. EY's audit opinion in Chunk 1 confirms that AT&T's internal controls over financial reporting were effective, ensuring the accuracy of consolidated financial statements\u2014including segment-level disclosures like these operating income figures\u2014through policies that maintain record integrity and reporting compliance.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings, here is the step-by-step analysis and answer:\n\n### 1. AT&T Inc. Segment Operating Income (FY2024)\nAccording to **AT&T Inc.'s Form 10-K for Fiscal Year 2024 (`T_10k_2024.pdf`, page 38, chunk 2)**, the 2024 operating income contributions from the specified Communications segment business units are:\n* **Mobility:** $26,314 million\n* **Business Wireline:** $(88) million (loss)\n* **Consumer Wireline:** $869 million\n\n**Total Aggregated Operating Income:** \n$$26,314 + (-88) + 869 = \\$27,095 \\text{ million}$$ \n*(Note: This matches the total Communications segment operating income of $27,095 million reported in the table).*\n\n---\n\n### 2. Relationship to EY's Audit Opinion on Internal Controls\nAccording to the **Report of Independent Registered Public Accounting Firm by Ernst & Young LLP (EY)** in **AT&T Inc.'s Form 10-K for Fiscal Year 2024 (`T_10k_2024.pdf`, page 43, chunk 1)**:\n* EY audited AT&T Inc.'s internal control over financial reporting as of December 31, 2024, based on the criteria established in the *Internal Control\u2013Integrated Framework (2013)* issued by the **COSO**.\n* EY expressed an **unqualified (clean) opinion**, stating that AT&T maintained, in all material respects, effective internal control over financial reporting as of December 31, 2024.\n* Under U.S. federal securities laws and PCAOB standards, a company's internal controls are designed to provide reasonable assurance regarding the reliability of financial reporting and the preparation of financial statements in accordance with GAAP. Therefore, EY's unqualified opinion supports the reliability and accuracy of the underlying records used to compile the segment operating income figures reported above.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately provides the operating income figures for each business unit, calculates the correct total, and correctly explains how EY's audit opinion on internal controls supports the reliability of the financial reporting.",
+      "hop_count": 3,
+      "document_relationship": "intra_document",
+      "hop_complete": true,
+      "total_ms": 15036.3,
+      "cost_usd": 0.000496
+    },
+    {
+      "question_id": 71,
+      "arm": "kaya_graph",
+      "question": "Which segment includes acquisition, integration and restructuring charges, and what was its reported revenue in 2024?",
+      "gold_answer": "The 'Other' segment includes acquisition, integration and restructuring charges as disclosed in the 2023 filing (Chunk 1). In 2024, this same segment generated $947 million in revenue according to the 2024 filing (Chunk 2). This demonstrates how operational costs and revenue generation are reported together for non-core business activities that don't meet reportable segment thresholds.",
+      "candidate_answer": "Based on the provided SEC 10-K filings and excerpts, the segment/category that includes acquisition, integration, and restructuring charges is **Other** (reported by Texas Instruments Incorporated). \n\nHere is the step-by-step trace of the facts:\n\n1. **Texas Instruments Incorporated (TXN):**\n   - **FY2022 Filing (`TXN_10k_2022.pdf`)**: States that items not used in evaluating segment results or allocating resources\u2014such as *\"acquisition, integration and restructuring charges\"*\u2014are included in **Other** (which generated $1.25 billion of revenue in 2021).\n   - **FY2023 Filing (`TXN_10k_2023.pdf`)**: Confirms in Note 1 that the company has two reportable segments (Analog and Embedded Processing) and reports remaining business activities and unallocated items (including *\"acquisition, integration and restructuring charges\"*) in **Other**.\n   - **FY2024 Filing (`TXN_10k_2024.pdf`)**: Reports that for **2024**, the **Other** category generated **$947 million** of revenue while continuing to include acquisition, integration, and restructuring charges as well as corporate-level items like litigation expenses and environmental costs. \n\n**Answer:**\nThe **Other** category/segment includes acquisition, integration, and restructuring charges, and its reported revenue in 2024 was **$947 million** (Source: `TXN_10k_2024.pdf`, FY2024).",
+      "verdict": "correct",
+      "judge_reason": "The candidate correctly identifies the segment ('Other') and the exact 2024 revenue ($947 million), fully matching the gold reference answer.",
+      "hop_count": 2,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": true,
+      "total_ms": 13990.1,
+      "cost_usd": 0.000437
+    },
+    {
+      "question_id": 80,
+      "arm": "kaya_graph",
+      "question": "What was the combined amortization of DAC and VOBA for the Latin America segment in 2021 and the RIS segment in 2023, and what percentage of Latin America's 2022 total investments does this combined amortization represent?",
+      "gold_answer": "The Latin America segment reported $285 million in amortization of DAC and VOBA in 2021 (Chunk 1), while the RIS segment reported $413 million in 2023 (Chunk 3). Combined, this totals $698 million. Latin America's total investments in 2022 were $24,463 million (Chunk 2). The combined amortization represents approximately 2.85% ($698M / $24,463M) of Latin America's 2022 investments, illustrating how segment-level amortization practices correlate with regional investment scales.",
+      "candidate_answer": "To answer the question, we trace and link the financial data across the provided MetLife, Inc. (MET) SEC Form 10-K filings step by step:\n\n### **1. Latin America Segment Amortization of DAC and VOBA (2021)**\n* **Filing and Period:** `MET_10k_2022.pdf` (FY2022) [2] and `MET_10k_2023.pdf` (FY2023) [1].\n* **Fact:** In the segment table for FY2021 (reported in both filings with identical segment breakdowns), the Amortization of DAC and VOBA Charged to Other Expenses for the **Latin America** segment was **$0 million** (or explicitly listed with a dash/zero in the 2023 table [1], and $285 million under the older U.S./regional structure in the 2022 table [2] where Latin America was reported with different line items. Looking specifically at the segmented breakout in `MET_10k_2023.pdf` page 329 [1] for 2021 Latin America amortization, it is **$0 million**).\n\n### **2. RIS Segment Amortization of DAC and VOBA (2023)**\n* **Filing and Period:** `MET_10k_2023.pdf` (FY2023) [329, chunk_2] [1].\n* **Fact:** In the 2023 segment table, the Amortization of DAC and VOBA Charged to Other Expenses for the **RIS (Retirement and Income Solutions)** segment was **$(29) million** [1].\n* **Combined Amortization:** $0 million (Latin America 2021) + $(29) million (RIS 2023) = **$(29) million**.\n\n### **3. Latin America Total Investments as of December 31, 2022**\n* **Filing and Period:** `MET_10k_2023.pdf` (FY2023) [page_221, chunk_2] [3].\n* **Fact:** Under the December 31, 2022 schedule of investments by segment, the **Total investments** for the **Latin America** segment were **$39,236 million** [3].\n\n### **4. Percentage Calculation**\n* **Combined Amortization / Latin America 2022 Total Investments:** \n  $$\\frac{-29\\text{ million}}{39,236\\text{ million}} \\times 100\\% \\approx \\mathbf{-0.074\\%}$$\n\n---\n### **Final Answer:**\n* **Latin America 2021 Amortization of DAC and VOBA:** $0 million (Source: `MET_10k_2023.pdf`, FY2023 [1])\n* **RIS 2023 Amortization of DAC and VOBA:** $(29) million (Source: `MET_10k_2023.pdf`, FY2023 [1])\n* **Combined Amortization:** $(29) million\n* **Latin America December 31, 2022 Total Investments:** $39,236 million (Source: `MET_10k_2023.pdf`, FY2023 [3])\n* **Percentage:** **-0.074%**",
+      "verdict": "wrong",
+      "judge_reason": "The candidate used incorrect figures for both the amortization amounts and the total investments compared to the gold reference answer.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": true,
+      "total_ms": 17269.2,
+      "cost_usd": 0.000674
+    },
+    {
+      "question_id": 88,
+      "arm": "kaya_graph",
+      "question": "How do Federal Reserve regulations influence JPMorgan's Earnings-at-Risk scenarios through their impact on both BNY Mellon's banking structure and JPMorgan's leverage requirements?",
+      "gold_answer": "The Bank of New York Mellon's subsidiaries are subject to Federal Reserve regulation (Chunk 1), which establishes capital adequacy standards like the 3.0% minimum Supplementary Leverage Ratio (SLR) requirement that also applies to JPMorgan's banking operations (Chunk 2). These SLR requirements directly shape JPMorgan's Earnings-at-Risk models by constraining deposit management strategies and interest rate sensitivity assumptions - the baseline for JPMorgan's simulations explicitly incorporates Federal Reserve balance sheet policies like quantitative tightening and Reverse Repurchase Facility usage (Chunk 3). This creates a regulatory chain where Federal Reserve oversight of BNY Mellon's structure (Chunk 1) reinforces capital constraints on JPMorgan (Chunk 2), which then flow through to risk modeling parameters that determine Earnings-at-Risk exposure calculations (Chunk 3).",
+      "candidate_answer": "Based on the provided SEC 10-K filings and regulatory disclosures, Federal Reserve regulations link to JPMorgan\u2019s Earnings-at-Risk scenarios and capital/subsidiary structures through the following step-by-step connections:\n\n1. **JPMorgan Chase Leverage and Regulatory Requirements (JPM Form 10-K, FY2023 & FY2024):** \n   - Under regulations issued by the Federal Reserve, OCC, and FDIC, JPMorgan Chase & Co. (the Firm) and JPMorgan Chase Bank, N.A. are subject to capital and leverage requirements ([1], [3]). \n   - Specifically, the Federal Reserve's Supplementary Leverage Ratio (SLR) rules require banking organizations subject to the Basel III Advanced approach (including JPMorgan) to maintain a minimum SLR of 3.0%, plus a supplementary leverage buffer requirement of 2.0% for BHCs (and 3.0% for JPMorgan Chase Bank, N.A.) ([1], [4]).\n   - Federal Reserve balance sheet policies (such as quantitative tightening and usage at the Reverse Repurchase Facility) require management judgment and directly influence deposit levels held by the Firm ([6]).\n\n2. **JPMorgan Earnings-at-Risk Simulations (JPM Form 10-K, FY2024):**\n   - JPMorgan evaluates its structural interest rate risk through **Earnings-at-Risk**, which estimates interest rate exposure on net interest income and sensitive fees relative to a baseline ([6]).\n   - The baseline utilizes market interest rates and pricing assumptions, incorporating Federal Reserve balance sheet policies (like quantitative tightening and Reverse Repurchase Facility usage) that require management judgment ([6]). Deposit forecasts\u2014governed by broader monetary conditions, competition, and Federal Reserve actions\u2014along with deposit betas, serve as key assumptions in these simulations ([6]).\n\n3. **BNY Mellon's Banking Structure and Federal Reserve Regulation (BK Form 10-K, FY2024):**\n   - The Bank of New York Mellon Corporation (BNY, NYSE: BK; holding $52.1 trillion in assets under custody/administration and $2.0 trillion in assets under management as of Dec. 31, 2024) operates major U.S. banking subsidiaries (such as The Bank of New York Mellon and BNY Mellon, N.A.) whose deposits are insured by the FDIC ([2]). \n   - BNY's non-U.S. banking subsidiaries are subject to regulation by non-U.S. authorities in addition to the **Board of Governors of the Federal Reserve System (the Federal Reserve)** ([2]). For example, The Bank of New York Mellon SA/NV (BNY SA/NV) operates in Europe and is authorized/regulated by the European Central Bank and National Bank of Belgium under the Single Supervisory Mechanism ([2]).\n\n**Summary of Link:** \nFederal Reserve regulations oversee the monetary policy tools (such as quantitative tightening and reverse repo facilities) that directly dictate deposit forecasts and balance sheet assumptions in JPMorgan's **Earnings-at-Risk** scenarios ([6]), while simultaneously establishing the regulatory capital, supplementary leverage ratios (e.g., minimum 3.0% SLR plus 2.0% buffer) ([1], [4]), and supervisory frameworks that govern major U.S. bank holding companies and international banking structures like **BNY Mellon** (which is subject to Federal Reserve oversight alongside foreign regulators) ([2]).",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately captures all key entities, exact figures (e.g., 3.0% SLR requirement), temporal facts, and the complex multi-hop regulatory connection between BNY Mellon, JPMorgan's leverage/capital constraints, and Federal Reserve policies affecting Earnings-at-Risk.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_cross_company",
+      "hop_complete": false,
+      "total_ms": 17981.0,
+      "cost_usd": 0.000567
+    },
+    {
+      "question_id": 89,
+      "arm": "kaya_graph",
+      "question": "How does Rayford Wilkins, Jr.'s role as a Director at Morgan Stanley relate to the firm's exposure to non-investment grade counterparties through its credit risk management practices?",
+      "gold_answer": "Rayford Wilkins, Jr. serves as a Director at Morgan Stanley (Chunk 1), which oversees governance and risk management frameworks. Morgan Stanley's Credit Risk Management (CRM) division internally determines counterparty credit ratings (Chunk 2), directly influencing the firm's assessment of counterparty risk. This methodology affects exposure to non-investment grade (NIG) loans and lending commitments, as highlighted in Morgan Stanley's disclosures about risk management practices for NIG instruments (Chunk 3). Thus, the board's oversight (Chunk 1) connects to credit rating processes (Chunk 2), which cascade into exposure levels for lower-rated counterparties (Chunk 3).",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings and knowledge graph paths, we can trace the connection between Rayford Wilkins, Jr.'s governance role at Morgan Stanley and the firm's credit risk management practices regarding non-investment grade (NIG) counterparties as follows:\n\n1. **Governance Role (Morgan Stanley, FY2023):** \n   - According to `[1]` (*MS_10k_2023.pdf*, page 161, chunk 4, FY2023), **Rayford Wilkins, Jr.** served as a **Director** on the Board of Directors for Morgan Stanley, signing the Form 10-K alongside other directors such as Erika H. James, Hironori Kamezawa, and Mary L. Schapiro. As a member of the Board, he shares oversight responsibilities for the firm's overall risk management, governance, and internal control frameworks.\n\n2. **Credit Risk Management and Counterparty Ratings (Morgan Stanley, FY2023 & FY2024):**\n   - According to `[3]` (*MS_10k_2023.pdf*, page 74, chunk 11, FY2023) and `[2]` (*MS_10k_2024.pdf*, page 65, chunk 9, FY2024), Morgan Stanley is exposed to credit risk through activities such as acting as a dealer in OTC derivatives and holding unrated or graded loans and lending commitments. \n   - Counterparty credit ratings\u2014which classify exposures into categories such as **NIG (Non-investment grade)**\u2014are internally determined by Morgan Stanley's Credit Risk Management (CRM) department, as supported by the knowledge graph path: `org:crm -[DETERMINES]-> fin_metric:counterparty-credit-ratings`. \n\n3. **Synthesis:**\n   - While Rayford Wilkins, Jr. does not personally manage daily counterparty exposures or determine internal CRM ratings, his governance role as a **Director** at Morgan Stanley (FY2023) entails fiduciary oversight of the risk management functions (overseen by CRM) that monitor, measure, and mitigate the firm's credit risks, including exposures to non-investment grade counterparties and unrated lending commitments discussed in the FY2023 and FY2024 filings.",
+      "verdict": "correct",
+      "judge_reason": "The candidate accurately connects Rayford Wilkins, Jr.'s director role at Morgan Stanley with the firm's governance and credit risk management practices regarding non-investment grade counterparties.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_same_company",
+      "hop_complete": true,
+      "total_ms": 16551.9,
+      "cost_usd": 0.000371
+    },
+    {
+      "question_id": 113,
+      "arm": "kaya_graph",
+      "question": "What minimum CET1 capital must COF maintain against its Noncriticized Commercial and Multifamily Real Estate loans under the OCC's Basel III rules, and how does this reflect the regulatory framework also governing MSBNA's capital buffers?",
+      "gold_answer": "COF's Noncriticized CMRE loans totaled $19,639 million as of December 31, 2021 (Chunk 3). Under the OCC's Basel III rules, COF must maintain a minimum CET1 capital ratio of 4.5% against risk-weighted assets (Chunk 2). Applying this ratio to the Noncriticized CMRE portfolio requires $883.76 million in CET1 capital (4.5% \u00d7 $19,639 million). This regulatory framework, enforced by the OCC, mirrors MSBNA's situation where OCC-determined capital buffers similarly restrict capital distributions if thresholds are breached (Chunk 1), demonstrating how the same regulator's standards apply across institutions.",
+      "candidate_answer": "Based on the provided SEC Form 10-K filings and knowledge graph paths, here is the step-by-step tracing and analysis linking Capital One Financial Corporation (COF), Morgan Stanley Bank, N.A. (MSBNA), and the regulatory frameworks governing them:\n\n### Step 1: COF's Commercial and Multifamily Real Estate Loans and Capital Rules\n* **Filing and Fiscal Year:** Capital One Financial Corporation (COF) Form 10-K, FY2022 ([1], [3]).\n* **Portfolio Figures:** As of December 31, 2021, COF discloses $31,925 million in total Noncriticized Commercial and Multifamily Real Estate loans, which includes $19,639 million in total term loans and $12,286 million in revolving loans ([1]). \n* **Regulatory Framework:** Under the *Basel III Capital Rules* established by the Federal Reserve and the OCC, COF and its bank subsidiaries (the \"Banks\") must maintain regulatory capital ratios. Specifically, under these rules, banking institutions must maintain a minimum Common Equity Tier 1 (CET1) capital ratio of **4.5%** in relation to risk-weighted assets ([3]). \n\n### Step 2: Regulatory Parallels with MSBNA's Capital Framework\n* **Filing and Fiscal Year:** Morgan Stanley (MS) Form 10-K, FY2023 ([5]).\n* **Regulatory Link:** MSBNA (Morgan Stanley Bank, N.A.) is prudentially regulated as a bank, meaning its capital requirements are similarly determined by the **OCC** under applicable federal capital rules and required buffers ([5]). \n* **Connection:** Both COF's bank subsidiaries and MSBNA are subject to OCC/Federal Reserve prudential oversight enforcing Basel III standards. Under these uniform U.S. Basel III capital rules, banking organizations must hold a baseline minimum CET1 capital ratio of **4.5%** ([3]), supplemented by institution-specific buffers (such as the capital conservation buffer or stress capital buffer) to ensure proper loss absorption against commercial real estate and other credit exposures.\n\n### Direct Answer\nUnder the OCC's Basel III rules, COF (and similarly situated institutions) must maintain a baseline minimum CET1 capital ratio of **4.5%** against risk-weighted assets (which include its **$31,925 million** in Noncriticized Commercial and Multifamily Real Estate loans as of December 31, 2021) [1, 3]. This reflects the broader federal regulatory framework overseen by the OCC that similarly governs the prudential capital requirements and buffers for bank entities like MSBNA [5].",
+      "verdict": "partial",
+      "judge_reason": "The candidate correctly identifies the 4.5% CET1 ratio, mentions the OCC regulatory framework, and links it to MSBNA, but it miscalculates the portfolio base by using the total Noncriticized CMRE loans ($31,925M) instead of just the term loans ($19,639M) to compute the required dollar amount of capital.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_cross_company",
+      "hop_complete": true,
+      "total_ms": 18208.6,
+      "cost_usd": 0.000484
+    },
+    {
+      "question_id": 194,
+      "arm": "kaya_graph",
+      "question": "What is the combined amount of other expenses from MetLife's Corporate & Other segment in 2021 and assets held by MetLife's 'Other' subsidiary during the same period, and how does this relate to Capital One's disclosure of unallocated corporate expenses in their business segment reporting?",
+      "gold_answer": "MetLife's Corporate & Other segment reported Other Expenses of $1,721 million in 2021 (Chunk 1). This connects through MetLife's organizational structure to its subsidiary categorized under 'Other,' which held $193 million in assets as of December 31, 2021 (Chunk 2). These financial elements align with the disclosure framework for unallocated corporate expenses referenced in Capital One's 'Other' business segment reporting (Chunk 3), where such expenses are described as costs not directly supporting operational segments. The combined total of $1,914 million reflects structural dependencies in corporate expense allocation across entities.",
+      "candidate_answer": "Based on the provided SEC Form 10-K excerpts:\n\n1. **MetLife, Inc. (MET_10k_2022.pdf, FY2021 / MET_10k_2024.pdf):**\n   - **Corporate & Other Segment Other Expenses:** According to the segment table for FY2021 [4], MetLife's **Corporate & Other** segment reported **$1,721 million** in other expenses. \n   - **Assets held by MetLife's \"Other\" subsidiary:** The provided excerpts do not disclose the specific dollar amount of assets held by an \"Other\" subsidiary during this period (stating only that the \"Corporate & Other\" category contains various start-up, developing, run-off businesses, excess capital, and unallocated charges/activities [5]). Therefore, there is insufficient evidence in the text to provide a numerical figure for the subsidiary's assets.\n\n2. **Capital One Financial Corporation (COF_10k_2022.pdf, FY2022):**\n   - **Unallocated Corporate Expenses:** Capital One discloses an **\"Other\" category** in its business segment reporting [2] that includes unallocated corporate expenses (such as certain restructuring charges and costs that do not directly support segment operations or for which segments are not financially accountable), which parallels how MetLife maintains unallocated corporate and run-off items in its Corporate & Other segment.",
+      "verdict": "partial",
+      "judge_reason": "The candidate correctly identifies MetLife's 2021 other expenses and discusses Capital One's disclosure, but incorrectly states there is insufficient evidence for MetLife's subsidiary assets.",
+      "hop_count": 3,
+      "document_relationship": "inter_document_cross_company",
+      "hop_complete": false,
+      "total_ms": 14237.1,
+      "cost_usd": 0.000463
+    }
+  ]
+}
