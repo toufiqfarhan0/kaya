@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { fetchBenchmarks } from "../api";
+
+interface RetStat {
+  n?: number;
+  hop_complete_recall?: number;
+  by_relationship?: Record<string, number>;
+}
+
+interface E2EStat {
+  accuracy?: number;
+  mean_cost_usd?: number;
+}
 
 const SLIDES = 9;
 
@@ -78,6 +90,26 @@ function FlowConnector() {
 
 export function PitchPage() {
   const [i, setI] = useState(0);
+  const [bench, setBench] = useState<Record<string, unknown> | null>(null);
+
+  useEffect(() => {
+    fetchBenchmarks().then(setBench).catch(() => setBench(null));
+  }, []);
+
+  const payload = (bench?.benchmark ?? bench) as Record<string, unknown> | undefined;
+  const retrieval = (payload?.retrieval ?? {}) as Record<string, RetStat>;
+  const e2e = (payload?.end_to_end ?? {}) as Record<string, E2EStat>;
+  const pct = (v?: number) => (v != null ? `${(v * 100).toFixed(1)}%` : "—");
+  const vecCrossYr = pct(retrieval.vector_rag?.by_relationship?.inter_document_same_company);
+  const kayaCrossYr = pct(retrieval.kaya_graph?.by_relationship?.inter_document_same_company);
+  const kayaHop = pct(retrieval.kaya_graph?.hop_complete_recall);
+  const vecE2E = pct(e2e.vector_rag?.accuracy);
+  const hybE2E = pct(e2e.filtered_hybrid_rag?.accuracy);
+  const kayaE2E = pct(e2e.kaya_graph?.accuracy);
+  const kayaCost =
+    e2e.kaya_graph?.mean_cost_usd != null ? `$${e2e.kaya_graph.mean_cost_usd.toFixed(5)}/q` : "—";
+  const scopedN = retrieval.kaya_graph?.n ?? 208;
+  const scopedChunks = (payload?.corpus_chunks_scoped as number | undefined) ?? 316;
 
   const go = useCallback((n: number) => {
     setI(Math.max(0, Math.min(SLIDES - 1, n)));
@@ -114,7 +146,7 @@ export function PitchPage() {
             <p className="deck-display-word">Kaya</p>
             <p className="deck-lead">Temporal SEC 10-K graph built on HydraDB + SelfGraph.</p>
             <p className="deck-quiet">
-              157 S&amp;P 100 Form 10-K filings · FinReflectKG-MultiHopQA · Verified by{" "}
+              {scopedChunks} 10-K chunks across 15 issuers (5 sectors) · {scopedN} FinReflectKG-MultiHopQA test questions · Verified by{" "}
               <code className="mono">make eval</code>.
             </p>
           </section>
@@ -130,7 +162,7 @@ export function PitchPage() {
                 <h2>Passages that look similar.</h2>
                 <p>
                   Flat chunk indexes retrieve isolated paragraphs with boilerplate phrases like
-                  &ldquo;the Company&rdquo;, scoring 33.3% cross-year recall and blending expired
+                  &ldquo;the Company&rdquo;, scoring {vecCrossYr} cross-year recall and blending expired
                   2022 credit facilities with 2024 terms.
                 </p>
               </article>
@@ -141,8 +173,8 @@ export function PitchPage() {
                 <h2>Paths you can verify.</h2>
                 <p>
                   SelfGraph extracts typed dated relations into HydraDB 0.5.0 with{" "}
-                  <code>contradiction="supersede"</code>, lifting cross-year recall to 83.3%
-                  and E2E accuracy to 60.0% (vs 40.0% Vector).
+                  <code>contradiction="supersede"</code>, lifting cross-year recall to {kayaCrossYr}{" "}
+                  and E2E accuracy to {kayaE2E} (vs {vecE2E} Vector).
                 </p>
               </article>
             </div>
@@ -268,8 +300,8 @@ export function PitchPage() {
                 <div>
                   <strong>Reproducible make eval</strong>
                   <p>
-                    <code>60.0%</code> E2E accuracy vs <code>40.0%</code> Vector and{" "}
-                    <code>46.7%</code> Hybrid (<code>$0.00052/q</code>).
+                    <code>{kayaE2E}</code> E2E accuracy vs <code>{vecE2E}</code> Vector and{" "}
+                    <code>{hybE2E}</code> Hybrid (<code>{kayaCost}</code>).
                   </p>
                 </div>
               </li>
@@ -298,7 +330,7 @@ export function PitchPage() {
                     <span className="wf-num">02</span>
                   </header>
                   <strong>Gap Measured</strong>
-                  <p>Flat Vector drops cross-year hops to 33.3% and E2E accuracy to 40.0%.</p>
+                  <p>Flat Vector drops cross-year hops to {vecCrossYr} and E2E accuracy to {vecE2E}.</p>
                 </div>
                 <FlowConnector />
               </li>
@@ -318,7 +350,7 @@ export function PitchPage() {
                     <span className="wf-num">04</span>
                   </header>
                   <strong>Proven Gain</strong>
-                  <p>62.0% Recall@6 (83.3% cross-year) and 60.0% E2E on the same LLM.</p>
+                  <p>{kayaHop} Recall@6 ({kayaCrossYr} cross-year) and {kayaE2E} E2E on the same LLM.</p>
                 </div>
               </li>
             </ol>

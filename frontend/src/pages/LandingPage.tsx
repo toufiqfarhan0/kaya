@@ -82,40 +82,40 @@ export function LandingPage() {
   const vecE2E = e2e.vector_rag;
   const hybE2E = e2e.filtered_hybrid_rag;
 
-  const entities = health?.graph_counts ? Number(health.graph_counts.entities || 1805) : 1805;
-  const relations = health?.graph_counts ? Number(health.graph_counts.relations || 1294) : 1294;
-  const sources = health?.graph_counts ? Number(health.graph_counts.sources || 126) : 126;
+  const entities = health?.graph_counts ? Number(health.graph_counts.entities || 4368) : 4368;
+  const relations = health?.graph_counts ? Number(health.graph_counts.relations || 3422) : 3422;
+  const sources = health?.graph_counts ? Number(health.graph_counts.sources || 351) : 351;
 
-  const e2eAccPct = kayaE2E?.accuracy != null ? `${(kayaE2E.accuracy * 100).toFixed(1)}` : "60.0";
-  const vecAccPct = vecE2E?.accuracy != null ? `${(vecE2E.accuracy * 100).toFixed(1)}%` : "40.0%";
-  const hybAccPct = hybE2E?.accuracy != null ? `${(hybE2E.accuracy * 100).toFixed(1)}%` : "46.7%";
+  const e2eAccPct = kayaE2E?.accuracy != null ? `${(kayaE2E.accuracy * 100).toFixed(1)}` : "33.3";
+  const vecAccPct = vecE2E?.accuracy != null ? `${(vecE2E.accuracy * 100).toFixed(1)}%` : "26.7%";
+  const hybAccPct = hybE2E?.accuracy != null ? `${(hybE2E.accuracy * 100).toFixed(1)}%` : "20.0%";
 
   const crossYearKaya =
     kayaRet?.by_relationship?.inter_document_same_company != null
       ? `${(kayaRet.by_relationship.inter_document_same_company * 100).toFixed(1)}%`
-      : "83.3%";
+      : "42.7%";
   const crossYearVec =
     vecRet?.by_relationship?.inter_document_same_company != null
       ? `${(vecRet.by_relationship.inter_document_same_company * 100).toFixed(1)}%`
-      : "33.3%";
+      : "14.6%";
   const crossCoKaya =
     kayaRet?.by_relationship?.inter_document_cross_company != null
       ? `${(kayaRet.by_relationship.inter_document_cross_company * 100).toFixed(1)}%`
-      : "45.5%";
+      : "17.6%";
   const crossCoVec =
     vecRet?.by_relationship?.inter_document_cross_company != null
       ? `${(vecRet.by_relationship.inter_document_cross_company * 100).toFixed(1)}%`
-      : "22.7%";
+      : "17.6%";
 
   const crossYearGainPts =
     kayaRet?.by_relationship?.inter_document_same_company != null &&
     vecRet?.by_relationship?.inter_document_same_company != null
       ? `+${((kayaRet.by_relationship.inter_document_same_company - vecRet.by_relationship.inter_document_same_company) * 100).toFixed(1)} pts`
-      : "+50.0 pts";
+      : "+28.1 pts";
   const e2eGainVecPts =
     kayaE2E?.accuracy != null && vecE2E?.accuracy != null
       ? `+${((kayaE2E.accuracy - vecE2E.accuracy) * 100).toFixed(1)} pts`
-      : "+20.0 pts";
+      : "+6.6 pts";
   const e2eGainHybPts =
     kayaE2E?.accuracy != null && hybE2E?.accuracy != null
       ? `+${((kayaE2E.accuracy - hybE2E.accuracy) * 100).toFixed(1)} pts`
@@ -415,11 +415,11 @@ export function LandingPage() {
                       <strong>Kaya (SelfGraph + HydraDB)</strong>
                     </span>
                   </td>
-                  <td className="r">{kayaRet?.n ?? 71}</td>
+                  <td className="r">{kayaRet?.n ?? 208}</td>
                   <td className="r">
                     {kayaRet?.hop_complete_recall != null
                       ? `${(kayaRet.hop_complete_recall * 100).toFixed(1)}%`
-                      : "62.0%"}
+                      : "35.1%"}
                   </td>
                   <td className="r">{crossCoKaya}</td>
                   <td className="r">{crossYearKaya}</td>
@@ -427,7 +427,7 @@ export function LandingPage() {
                     <strong>{e2eAccPct}%</strong>
                   </td>
                   <td className="r">
-                    ${kayaE2E?.mean_cost_usd != null ? kayaE2E.mean_cost_usd.toFixed(5) : "0.00052"}
+                    ${kayaE2E?.mean_cost_usd != null ? kayaE2E.mean_cost_usd.toFixed(5) : "0.00043"}
                   </td>
                   <td className="r">
                     {kayaE2E?.p50_total_ms != null ? kayaE2E.p50_total_ms.toFixed(0) : "14430"}

@@ -229,7 +229,7 @@ export function HeroPointCloud() {
           <span className="callout__stem" />
           <div className="callout__note">
             <span>Temporal as_of state</span>
-            <span className="callout__val">83.3% cross-year recall</span>
+            <span className="callout__val">42.7% cross-year recall</span>
           </div>
         </div>
       </div>

@@ -77,7 +77,7 @@ export function BenchmarksPage() {
       <div style={{ marginBottom: "var(--space-xl)" }}>
         <h1>Prove It: Benchmark Results</h1>
         <p className="lead" style={{ marginTop: "var(--space-xs)" }}>
-          Every number is produced directly by running <code className="mono">make eval</code> over the same 126 indexed chunks (of 826 total S&amp;P 100 10-K chunks) and the same Gemini LLM.
+          Every number is produced directly by running <code className="mono">make eval</code> over our pre-committed 15-company / 5-sector cohort (316 chunks, 208 multi-hop questions) and the same Gemini LLM.
         </p>
       </div>
 

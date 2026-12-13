@@ -22,10 +22,10 @@ const DOC_SECTIONS: DocSection[] = [
       {
         heading: "End-to-End Data Flow",
         bullets: [
-          "Corpus ingestion (kaya/ingest.py): reads FinReflectKG-MultiHopQA (157 S&P 100 Form 10-K filings across FY2022–FY2024, 826 chunks total; 126 chunks indexed in kaya_v2 -> 1,805 entities, 1,294 relations). Chunks enter chronologically via SelfGraph.insert.text with contradiction=\"supersede\", resolver=\"exact\", and BAAI/bge-small-en-v1.5 node embeddings.",
+          "Corpus ingestion (kaya/ingest.py): reads FinReflectKG-MultiHopQA (157 S&P 100 Form 10-K filings across FY2022–FY2024, 826 chunks total; 316 / 316 cohort chunks + 35 earlier chunks indexed in kaya_v2 -> 4,368 entities, 3,422 relations). Chunks enter chronologically via SelfGraph.insert.text with contradiction=\"supersede\", resolver=\"exact\", and BAAI/bge-small-en-v1.5 node embeddings.",
           "Financial ontology (kaya/db.py): 10 entity types (ORG, COMP, ORG_REG, PERSON, SEGMENT, FIN_INST, FIN_METRIC, RISK_FACTOR, PRODUCT, GPE) and 10 relations (HAS_STAKE_IN, OPERATES, DISCLOSES, REGULATES, MEMBER_OF, ISSUES, PARTNERS_WITH, INVESTS_IN, IMPACTS, LOCATED_IN).",
-          "Dual-seed PPR retrieval (kaya/graph_rag.py): runs check_answerable(), queries Personalized PageRank (strategy=\"ppr\") pairing seeds=\"embeddings\" with seeds=\"synonyms\", resolves historical as_of snapshots for prior fiscal years, and returns PathStep shortest paths.",
-          "Fair synthesis (kaya/llm.py): passes up to top_k=6 retrieved 10-K excerpts (plus traversed graph paths for Kaya) to the exact same Gemini model (gemini-3.5-flash-lite) across Plain Vector RAG, Filtered Hybrid RAG, and Kaya.",
+          "Dual-seed PPR retrieval (kaya/graph_rag.py): runs Personalized PageRank (strategy=\"ppr\") pairing seeds=\"embeddings\" with seeds=\"synonyms\", resolves historical as_of snapshots for prior fiscal years, and returns PathStep shortest paths using a persistent warmed engine session.",
+          "Fair synthesis (kaya/llm.py): passes up to top_k=6 retrieved 10-K excerpts (capped cleanly to 4,000 tokens via o200k_base across all arms) to the exact same Gemini model (gemini-3.5-flash-lite) across Plain Vector RAG, Filtered Hybrid RAG, and Kaya.",
         ],
       },
       {
@@ -47,16 +47,16 @@ eval/run_eval.py     # Reproducible make eval script generating benchmark.json &
     subtitle: "Reproducible Prove It numbers from make eval on FinReflectKG-MultiHopQA.",
     blocks: [
       {
-        heading: "Verified Results (N=42 retrieval, N=15 E2E)",
+        heading: "Verified Results (N=208 cohort retrieval, N=15 E2E)",
         paragraphs: [
-          "Dataset: domyn/FinMultiHopQA test split filtered to S&P 100 Form 10-K filings. Embedder: BAAI/bge-small-en-v1.5. LLM: gemini-3.5-flash-lite. Top-K: 6. Corpus chunks ingested in kaya_v2: 126 / 826 (evaluation filters fairly to all 71 test questions covered by the ingested subset).",
+          "Dataset: domyn/FinMultiHopQA test split filtered deterministically to our pre-committed 15-company / 5-sector cohort (316 chunks, 208 complete multi-hop test questions; 351 / 826 total chunks ingested in kaya_v2). Embedder: BAAI/bge-small-en-v1.5. LLM: gemini-3.5-flash-lite. Top-K: 6. Equal 4,000-token context parity.",
         ],
         bullets: [
-          "End-to-End Accuracy (N=15, same LLM): Kaya 60.0% (95% CI [33.3%, 86.7%], 73.3% mean w/ partial) vs Plain Vector RAG 40.0% ([13.3%, 66.7%], 50.0% mean) vs Filtered Hybrid RAG 46.7% ([20.0%, 73.3%], 60.0% mean).",
-          "Retrieval Hop-Complete Recall@6 (N=71): Kaya 62.0% vs Filtered Hybrid 46.5% vs Plain Vector 40.8%.",
-          "Cross-Year Same-Company Recall@6: Kaya 83.3% vs Plain Vector 33.3% (+50.0 pts gain) vs Filtered Hybrid 37.5%.",
-          "Cross-Company Hop-Complete Recall@6: Kaya 45.5% vs Plain Vector 22.7% (+22.8 pts gain) vs Filtered Hybrid 27.3%.",
-          "Cost & Latency (E2E): Kaya $0.00052/q (p50 14,430 ms) vs Plain Vector $0.00044/q (p50 2,149 ms) vs Filtered Hybrid $0.00046/q (p50 2,463 ms).",
+          "Retrieval Hop-Complete Recall@6 (N=208): Kaya 35.1% (mean hop recall 66.2%) vs Filtered Hybrid 26.4% (59.4%) vs Plain Vector 16.8% (47.4%).",
+          "Cross-Year Same-Company Recall@6 (N=103): Kaya 42.7% vs Filtered Hybrid 20.4% vs Plain Vector 14.6% (+28.1 pts / 2.9x over Plain Vector).",
+          "3-Hop Multi-Filing Recall@6: Kaya 28.3% vs Filtered Hybrid 18.9% vs Plain Vector 13.2% (+15.1 pts / 2.1x over Plain Vector).",
+          "End-to-End Accuracy (N=15, same LLM & 4K tokens): Kaya 33.3% (95% CI [13.3%, 53.3%]) vs Plain Vector RAG 26.7% ([6.7%, 53.3%]) vs Filtered Hybrid RAG 20.0% ([0.0%, 40.0%]).",
+          "Cost & Latency (E2E): Kaya $0.00043/q (p50 retrieval 8.71 s, p50 total 22.3 s) vs Plain Vector $0.00039/q (22.3 ms retrieval, 2.03 s total) vs Filtered Hybrid $0.00040/q (17.6 ms retrieval, 2.05 s total).",
         ],
       },
       {
@@ -93,7 +93,7 @@ make eval
         heading: "Who Needs Kaya and Why",
         bullets: [
           "Credit & Covenant Risk Analysts (buy-side & commercial banking): cross-check Item 7 and debt footnotes across multi-year 10-K filings to confirm whether facilities retired, amended, or moved between subsidiaries.",
-          "M&A & Corporate Development Diligence Teams: trace indirect equity stakes, expense allocations, and joint-venture terms across separate filings without missing bridge entities (45.5% Kaya vs 22.7% Vector / 27.3% Hybrid).",
+          "M&A & Corporate Development Diligence Teams: trace indirect equity stakes, expense allocations, and joint-venture terms across separate filings across 2-hop and 3-hop paths (28.3% Kaya 3-hop Recall@6 vs 13.2% Vector / 18.9% Hybrid).",
           "Equity Research Copilots (MCP): integrate read-only OpenCypher and path tracing into internal analyst tools (`kaya.mcp_server`) where ungrounded LLM answers fail compliance review.",
         ],
       },
