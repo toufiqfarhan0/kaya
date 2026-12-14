@@ -9,14 +9,20 @@ from __future__ import annotations
 import argparse
 import asyncio
 import dataclasses
+import hashlib
+import io
 import json
+import logging
+import re
 import time
 from collections import defaultdict
 from pathlib import Path
 
-from kaya.config import DATA_DIR, get_settings
+from pypdf import PdfReader
+
+from kaya.config import DATA_DIR, Settings, get_settings
 from kaya.data import COHORT_TICKERS, FilingChunk, load_benchmark
-from kaya.db import make_selfgraph
+from kaya.db import HydraHTTPClient, make_selfgraph
 
 EXTRACTION_INSTRUCTIONS = {
     "entities": (
@@ -51,6 +57,207 @@ def save_ingested_ids(ids: set[str], path: Path | None = None) -> None:
     target = path or progress_path()
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(sorted(ids), indent=2), encoding="utf-8")
+
+
+UPLOADS_DIR = DATA_DIR / "uploads"
+
+
+def load_uploaded_chunks(uploads_dir: Path = UPLOADS_DIR) -> list[FilingChunk]:
+    """Load any user-ingested filings persisted under data/uploads/."""
+    if not uploads_dir.exists():
+        return []
+    loaded: list[FilingChunk] = []
+    for file in sorted(uploads_dir.glob("*.json")):
+        try:
+            items = json.loads(file.read_text(encoding="utf-8"))
+            for row in items:
+                loaded.append(FilingChunk(**row))
+        except Exception as exc:  # noqa: BLE001
+            logging.getLogger(__name__).debug("Skipped corrupt upload cache %s: %s", file.name, exc)
+    return loaded
+
+
+def extract_pdf_pages(raw_bytes: bytes) -> list[tuple[int, str]]:
+    """Extract readable per-page text from an uploaded PDF filing."""
+    reader = PdfReader(io.BytesIO(raw_bytes))
+    pages: list[tuple[int, str]] = []
+    for idx, page in enumerate(reader.pages, start=1):
+        txt = (page.extract_text() or "").strip()
+        if txt:
+            pages.append((idx, txt))
+    return pages
+
+
+def chunk_document(
+    *,
+    ticker: str,
+    fiscal_year: int,
+    source_file: str,
+    text: str | None = None,
+    pdf_bytes: bytes | None = None,
+    max_chars: int = 3600,
+    start_idx: int = 10000,
+) -> list[FilingChunk]:
+    """Split uploaded PDF or plain text into dated FilingChunk objects ready for HydraDB."""
+    clean_ticker = re.sub(r"[^A-Za-z0-9_.-]", "", ticker.upper())[:12] or "CUSTOM"
+    clean_file = re.sub(r"[^A-Za-z0-9_.-]", "_", source_file.strip()) or f"{clean_ticker}_10k_{fiscal_year}.txt"
+    event_time = f"{fiscal_year}-12-31T23:59:59Z"
+
+    raw_pages: list[tuple[int, str]] = []
+    if pdf_bytes:
+        raw_pages = extract_pdf_pages(pdf_bytes)
+    elif text:
+        raw_pages = [(1, text.strip())]
+
+    out: list[FilingChunk] = []
+    seq = start_idx
+    for page_num, page_text in raw_pages:
+        parts: list[str] = []
+        cur: list[str] = []
+        cur_len = 0
+        for para in re.split(r"\n\s*\n", page_text):
+            para = para.strip()
+            if not para:
+                continue
+            if cur_len + len(para) + 2 > max_chars and cur:
+                parts.append("\n\n".join(cur))
+                cur = [para]
+                cur_len = len(para)
+            else:
+                cur.append(para)
+                cur_len += len(para) + 2
+        if cur:
+            parts.append("\n\n".join(cur))
+        if not parts and page_text.strip():
+            parts = [page_text[i : i + max_chars] for i in range(0, len(page_text), max_chars)]
+
+        for chunk_num, body in enumerate(parts, start=1):
+            page_id = f"page_{page_num}"
+            chunk_id = f"chunk_{chunk_num}"
+            sid = f"{clean_file}#{page_id}#{chunk_id}"
+            out.append(
+                FilingChunk(
+                    idx=seq,
+                    source_id=sid,
+                    source_file=clean_file,
+                    ticker=clean_ticker,
+                    fiscal_year=fiscal_year,
+                    event_time=event_time,
+                    page_id=page_id,
+                    chunk_id=chunk_id,
+                    text=body,
+                )
+            )
+            seq += 1
+    return out
+
+
+async def ingest_live_chunks(
+    chunks_slice: list[FilingChunk],
+    settings: Settings | None = None,
+    *,
+    persist: bool = True,
+) -> dict:
+    """Ingest user-uploaded filing chunks into HydraDB via SelfGraph with temporal contradiction checks."""
+    if not chunks_slice:
+        raise ValueError("No readable text chunks could be extracted from the uploaded filing.")
+    s = settings or get_settings()
+    if not s.gemini_api_key:
+        raise RuntimeError("GEMINI_API_KEY is required for live entity and relation extraction.")
+
+    graph = make_selfgraph(
+        s,
+        with_llm=True,
+        entities_model="gemini-3.5-flash-lite",
+        relations_model="gemini-3.1-flash-lite",
+    )
+    nodes_out: list[dict] = []
+    edges_out: list[dict] = []
+    seen_n: set[str] = set()
+    seen_e: set[str] = set()
+    warnings: list[str] = []
+
+    async with graph:
+        for chunk in chunks_slice:
+            text_with_header = (
+                f"[{chunk.source_id}] [{chunk.ticker} Form 10-K, FY{chunk.fiscal_year}, {chunk.page_id}]\n"
+                f"{chunk.text}"
+            )
+            res = await graph.insert.text(
+                text_with_header,
+                source_id=chunk.source_id,
+                event_time=chunk.event_time,
+                metadata={
+                    "ticker": chunk.ticker,
+                    "fiscal_year": chunk.fiscal_year,
+                    "source_file": chunk.source_file,
+                    "page_id": chunk.page_id,
+                    "chunk_id": chunk.chunk_id,
+                },
+                instructions=EXTRACTION_INSTRUCTIONS,
+                chunking="markdown",
+            )
+            for ent in res.entities:
+                if ent.id not in seen_n:
+                    seen_n.add(ent.id)
+                    nodes_out.append({"id": ent.id, "name": ent.name, "type": ent.type})
+            for rel in res.relations:
+                eid = f"{rel.from_entity}:{rel.type}:{rel.to_entity}"
+                if eid not in seen_e:
+                    seen_e.add(eid)
+                    edges_out.append(
+                        {
+                            "from": rel.from_entity,
+                            "type": rel.type,
+                            "to": rel.to_entity,
+                            "is_current": bool(rel.is_current),
+                            "event_time": str(rel.event_time) if rel.event_time else chunk.event_time,
+                        }
+                    )
+            for w in res.warnings:
+                warnings.append(w.message[:140])
+
+    # Check if HydraDB recorded any invalidated/superseded edges mentioning these tickers
+    superseded: list[dict] = []
+    try:
+        http = HydraHTTPClient(s)
+        r = await asyncio.to_thread(
+            http.query,
+            "MATCH (a:Entity {ns: $ns})-[rel:RELATES]->(b) WHERE rel.ns = $ns AND rel.is_current = false "
+            "RETURN a.sid AS from_entity, rel.etype AS relation, b.sid AS to_entity, "
+            "rel.event_time AS event_time, rel.invalidated_at AS invalidated_at LIMIT 60",
+            read_only=True,
+            parameters={"ns": s.namespace},
+        )
+        cols = r.get("columns", [])
+        tickers_lower = {c.ticker.lower() for c in chunks_slice}
+        for row in r.get("rows", []):
+            rec = dict(zip(cols, row, strict=False))
+            hay = f"{rec.get('from_entity', '')} {rec.get('to_entity', '')}".lower()
+            if any(t in hay for t in tickers_lower):
+                superseded.append(rec)
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger(__name__).debug("Superseded relation check skipped: %s", exc)
+
+    if persist:
+        UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha1(chunks_slice[0].source_id.encode("utf-8")).hexdigest()[:10]
+        save_path = UPLOADS_DIR / f"{chunks_slice[0].ticker}_{chunks_slice[0].fiscal_year}_{digest}.json"
+        save_path.write_text(
+            json.dumps([dataclasses.asdict(c) for c in chunks_slice], indent=2),
+            encoding="utf-8",
+        )
+
+    return {
+        "source_ids": [c.source_id for c in chunks_slice],
+        "chunks_added": len(chunks_slice),
+        "entities_extracted": len(nodes_out),
+        "relations_extracted": len(edges_out),
+        "nodes": nodes_out[:30],
+        "edges": edges_out[:40],
+        "superseded_edges": superseded[:20],
+        "warnings": warnings[:5],
+    }
 
 
 async def _ingest_slice(

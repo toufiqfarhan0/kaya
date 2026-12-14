@@ -3,17 +3,91 @@
 from __future__ import annotations
 
 import asyncio
+import glob
+import os
 import sys
+import threading
 import uuid
 from typing import Any
 
 import httpx
+import numpy as np
 from selfgraph import HydraDBStore, LLMConfig, Schema, SelfGraph
 
 from .config import Settings, get_settings
 from .guard import assert_read_only
 
 _EMBEDDER_CACHE: dict[str, LocalBGEEmbedder] = {}
+
+
+class _LowMemORTEmbedder:
+    """Ephemeral ORT session for Qdrant BGE-small weights (~65 MiB resting after malloc_trim vs 340+ MiB FastEmbed)."""
+
+    def __init__(self, snapshot_dir: str, threads: int = 1):
+        self._model_path = os.path.join(snapshot_dir, "model_optimized.onnx")
+        self._tok_path = os.path.join(snapshot_dir, "tokenizer.json")
+        if not (os.path.isfile(self._model_path) and os.path.isfile(self._tok_path)):
+            raise FileNotFoundError(f"Missing ONNX BGE assets in {snapshot_dir}")
+        self._threads = threads
+        self._lock = threading.Lock()
+
+    def embed(self, texts: list[str], batch_size: int = 32):
+        import ctypes
+        import gc
+
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+
+        with self._lock:
+            tok = Tokenizer.from_file(self._tok_path)
+            tok.enable_truncation(max_length=512)
+            tok.enable_padding(pad_id=0, pad_token="[PAD]")
+
+            so = ort.SessionOptions()
+            so.intra_op_num_threads = self._threads
+            so.inter_op_num_threads = self._threads
+            so.enable_cpu_mem_arena = False
+            so.enable_mem_pattern = False
+            so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+            sess = ort.InferenceSession(
+                self._model_path,
+                sess_options=so,
+                providers=["CPUExecutionProvider"],
+            )
+            needs_token_type = any(i.name == "token_type_ids" for i in sess.get_inputs())
+            chunks: list[np.ndarray] = []
+            try:
+                for i in range(0, len(texts), max(1, batch_size)):
+                    batch = texts[i : i + max(1, batch_size)]
+                    enc = tok.encode_batch(batch)
+                    ids = np.array([e.ids for e in enc], dtype=np.int64)
+                    mask = np.array([e.attention_mask for e in enc], dtype=np.int64)
+                    feeds: dict[str, np.ndarray] = {"input_ids": ids, "attention_mask": mask}
+                    if needs_token_type:
+                        feeds["token_type_ids"] = np.zeros_like(ids)
+                    cls = sess.run(None, feeds)[0][:, 0, :].astype(np.float32, copy=False)
+                    norms = np.linalg.norm(cls, axis=1, keepdims=True)
+                    norms[norms == 0] = 1.0
+                    chunks.append((cls / norms).copy())
+            finally:
+                del sess, tok, so
+                gc.collect()
+                try:
+                    ctypes.CDLL("libc.so.6").malloc_trim(0)
+                except OSError:
+                    pass
+        for mat in chunks:
+            yield from mat
+
+
+def _find_cached_bge_snapshot(model_name: str) -> str | None:
+    if model_name != "BAAI/bge-small-en-v1.5":
+        return None
+    cache_root = os.getenv("FASTEMBED_CACHE_PATH") or "/data/fastembed"
+    for candidate in sorted(glob.glob(os.path.join(cache_root, "models--Qdrant--bge-small-en-v1.5-onnx-Q", "snapshots", "*"))):
+        if os.path.isfile(os.path.join(candidate, "model_optimized.onnx")) and os.path.isfile(os.path.join(candidate, "tokenizer.json")):
+            return candidate
+    return None
 
 
 class LocalBGEEmbedder:
@@ -25,9 +99,23 @@ class LocalBGEEmbedder:
 
     def _get_model(self):
         if self._model is None:
+            t = os.getenv("ORT_NUM_THREADS")
+            threads = int(t) if t and t.isdigit() else None
+            if os.getenv("KAYA_LOW_MEMORY") == "1":
+                snap = _find_cached_bge_snapshot(self.model_name)
+                if snap is not None:
+                    self._model = _LowMemORTEmbedder(snap, threads=threads or 1)
+                    return self._model
+
             from fastembed import TextEmbedding
 
-            self._model = TextEmbedding(model_name=self.model_name)
+            kwargs: dict[str, Any] = {
+                "model_name": self.model_name,
+                "threads": threads,
+            }
+            if os.getenv("KAYA_LOW_MEMORY") == "1":
+                kwargs["providers"] = ["CPUExecutionProvider"]
+            self._model = TextEmbedding(**kwargs)
         return self._model
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
@@ -123,14 +211,22 @@ class HydraHTTPClient:
         except httpx.HTTPError:
             return False
 
-    def query(self, cypher: str, *, read_only: bool = True) -> dict[str, Any]:
+    def query(
+        self,
+        cypher: str,
+        *,
+        read_only: bool = True,
+        parameters: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         if read_only:
             assert_read_only(cypher)
-        payload = {
+        payload: dict[str, Any] = {
             "cell_id": "cell-0",
             "query_id": f"kaya-{uuid.uuid4().hex[:12]}",
             "query": cypher,
         }
+        if parameters:
+            payload["parameters"] = parameters
         resp = httpx.post(
             f"{self.settings.hydradb_http_url}/v1/graphs/default/query",
             headers={
@@ -139,7 +235,7 @@ class HydraHTTPClient:
                 "Content-Type": "application/json",
             },
             json=payload,
-            timeout=15.0,
+            timeout=240.0 if os.getenv("KAYA_LOW_MEMORY") == "1" else 90.0,
         )
         resp.raise_for_status()
         data = resp.json()

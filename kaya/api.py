@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import json
 import logging
+import os
+import re
 import time
 from contextlib import asynccontextmanager
-from typing import ClassVar, Literal
+from typing import Annotated, ClassVar, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -17,9 +20,10 @@ from pydantic import BaseModel, Field
 
 from .config import EVAL_RESULTS_DIR, ROOT_DIR, get_settings
 from .data import BenchmarkQuestion, FilingChunk, filter_cohort, load_benchmark
-from .db import FIN_SCHEMA, HydraHTTPClient, make_selfgraph
+from .db import FIN_SCHEMA, HydraHTTPClient
 from .graph_rag import KayaGraphEngine
 from .guard import UnsafeCypher, assert_read_only
+from .ingest import chunk_document, ingest_live_chunks, load_uploaded_chunks
 from .llm import KayaLLM, LLMRateLimitError
 from .vector_rag import VectorIndex
 
@@ -29,6 +33,7 @@ FRONTEND_DIST = ROOT_DIR / "frontend" / "dist"
 class AppState:
     chunks: ClassVar[list[FilingChunk]] = []
     questions: ClassVar[list[BenchmarkQuestion]] = []
+    uploaded_source_ids: ClassVar[set[str]] = set()
     vector_index: VectorIndex | None = None
     graph_engine: KayaGraphEngine | None = None
     llm: KayaLLM | None = None
@@ -38,37 +43,87 @@ class AppState:
 
 
 state = AppState()
+_engine_lock: asyncio.Lock | None = None
+_health_lock: asyncio.Lock | None = None
+
+
+def _get_engine_lock() -> asyncio.Lock:
+    global _engine_lock
+    if _engine_lock is None:
+        _engine_lock = asyncio.Lock()
+    return _engine_lock
+
+
+def _get_health_lock() -> asyncio.Lock:
+    global _health_lock
+    if _health_lock is None:
+        _health_lock = asyncio.Lock()
+    return _health_lock
 
 
 async def _get_graph_engine() -> KayaGraphEngine:
-    if state.graph_engine is None:
-        engine = KayaGraphEngine(state.chunks)
-        await engine.__aenter__()
-        state.graph_engine = engine
-    return state.graph_engine
+    async with _get_engine_lock():
+        if state.graph_engine is None:
+            engine = KayaGraphEngine(state.chunks)
+            await engine.__aenter__()
+            state.graph_engine = engine
+        return state.graph_engine
 
 
 async def _refresh_health_cache() -> None:
+    lock = _get_health_lock()
+    if lock.locked():
+        return
+    async with lock:
+        state.cached_counts_ts = time.monotonic()
+        http_client = HydraHTTPClient()
+        hydradb_ok = await asyncio.to_thread(http_client.ready)
+        state.cached_ready = hydradb_ok
+        if hydradb_ok:
+            try:
+                if os.getenv("KAYA_LOW_MEMORY") == "1":
+                    ns = get_settings().namespace
+                    probe = await asyncio.to_thread(
+                        http_client.query,
+                        "MATCH (n:Entity {ns: $ns}) RETURN n.sid AS sid LIMIT 1",
+                        read_only=True,
+                        parameters={"ns": ns},
+                    )
+                    state.cached_counts = {"namespace": ns, "sample_rows": len(probe.get("rows", []))}
+                else:
+                    engine = await _get_graph_engine()
+                    rd = await asyncio.wait_for(engine._graph.readiness(), timeout=35.0)
+                    state.cached_counts = dict(rd.counts) if rd.counts else {}
+            except Exception as exc:  # noqa: BLE001
+                logging.getLogger(__name__).warning("Health refresh failed: %s", exc)
+                if state.graph_engine is not None and not state.cached_counts:
+                    state.cached_counts = {"sources": len(state.graph_engine._sv_to_sid)}
+        state.cached_counts_ts = time.monotonic()
+
+
+async def _hydradb_boot_watcher() -> None:
+    """Wait in the background until loopback or compose HydraDB finishes startup."""
     http_client = HydraHTTPClient()
-    hydradb_ok = await asyncio.to_thread(http_client.ready)
-    state.cached_ready = hydradb_ok
-    if hydradb_ok:
-        try:
-            g = make_selfgraph(with_llm=False)
-            async with g:
-                rd = await g.readiness()
-                state.cached_counts = dict(rd.counts) if rd.counts else {}
-        except Exception as exc:  # noqa: BLE001
-            logging.getLogger(__name__).warning("Health refresh failed: %s", exc)
-    state.cached_counts_ts = time.monotonic()
+    for _ in range(90):
+        ready = await asyncio.to_thread(http_client.ready)
+        state.cached_ready = ready
+        if ready:
+            await _refresh_health_cache()
+            return
+        await asyncio.sleep(2.0)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     chunks, questions, _ = load_benchmark()
-    state.chunks = chunks
+    uploaded = load_uploaded_chunks()
+    seen_sids = {c.source_id for c in chunks}
+    extra_uploaded = [c for c in uploaded if c.source_id not in seen_sids]
+    state.uploaded_source_ids = {c.source_id for c in extra_uploaded}
+    all_chunks = [*chunks, *extra_uploaded]
+    state.chunks = all_chunks
     state.questions = questions
-    state.vector_index = await asyncio.to_thread(VectorIndex, chunks)
+    state.vector_index = await asyncio.to_thread(VectorIndex, all_chunks)
     try:
         state.llm = KayaLLM()
     except Exception as exc:  # noqa: BLE001
@@ -76,10 +131,15 @@ async def lifespan(app: FastAPI):
         state.llm = None
     http_client = HydraHTTPClient()
     state.cached_ready = await asyncio.to_thread(http_client.ready)
-    if state.cached_ready:
-        asyncio.create_task(_refresh_health_cache())
-        asyncio.create_task(_get_graph_engine())
-    yield
+    watcher = asyncio.create_task(_hydradb_boot_watcher())
+    try:
+        yield
+    finally:
+        watcher.cancel()
+        try:
+            await watcher
+        except asyncio.CancelledError:
+            pass
     if state.graph_engine is not None:
         try:
             await state.graph_engine.__aexit__(None, None, None)
@@ -115,15 +175,54 @@ class CypherRequest(BaseModel):
     query: str = Field(min_length=5, max_length=4000)
 
 
+class TemporalDiffRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=2000)
+    ticker: str | None = None
+    earlier_as_of: str = "2022-12-31T23:59:59Z"
+    later_as_of: str = ""
+    include_synthesis: bool = True
+
+
+class IngestTextRequest(BaseModel):
+    ticker: str = Field(min_length=1, max_length=12)
+    fiscal_year: int = Field(ge=2015, le=2030, default=2024)
+    title: str = Field(default="Uploaded Filing Excerpt", max_length=160)
+    text: str = Field(min_length=40, max_length=250_000)
+
+
+async def _ensure_hydradb_ready(timeout_s: float = 15.0) -> None:
+    if state.cached_ready:
+        return
+    deadline = time.monotonic() + timeout_s
+    client = HydraHTTPClient()
+    while time.monotonic() < deadline:
+        if await asyncio.to_thread(client.ready):
+            state.cached_ready = True
+            return
+        await asyncio.sleep(1.0)
+    raise HTTPException(
+        status_code=503,
+        detail="HydraDB store is still warming up on Render free tier; retry in a few seconds.",
+        headers={"Retry-After": "5"},
+    )
+
+
 @app.get("/api/health")
 async def health():
-    if state.cached_counts_ts == 0.0 or (time.monotonic() - state.cached_counts_ts) > 300.0:
+    counts_stale = state.cached_counts_ts > 0.0 and (time.monotonic() - state.cached_counts_ts) > 300.0
+    missing_counts = (
+        state.cached_ready
+        and not state.cached_counts
+        and state.cached_counts_ts > 0.0
+        and (time.monotonic() - state.cached_counts_ts) > 15.0
+    )
+    if counts_stale or missing_counts:
         state.cached_counts_ts = time.monotonic()
         asyncio.create_task(_refresh_health_cache())
     hydradb_ok = state.cached_ready
     counts = state.cached_counts
     return {
-        "status": "ok" if hydradb_ok else "degraded",
+        "status": "ok" if hydradb_ok else "warming",
         "hydradb_ready": hydradb_ok,
         "namespace": get_settings().namespace,
         "llm_model": get_settings().llm_model,
@@ -203,6 +302,8 @@ async def _safe_llm_answer(question: str, context: str):
 async def run_query(req: QueryRequest):
     if state.vector_index is None:
         raise HTTPException(status_code=503, detail="Backend still initializing")
+    if req.mode in ("compare", "all", "kaya"):
+        await _ensure_hydradb_ready()
 
     out: dict = {"question": req.question, "as_of": req.as_of}
 
@@ -273,15 +374,21 @@ async def run_query(req: QueryRequest):
             ],
         }
 
-    tasks: dict[str, asyncio.Task] = {}
-    if req.mode in ("compare", "all", "kaya"):
-        tasks["kaya"] = asyncio.create_task(_run_kaya_arm())
+    runners = []
     if req.mode in ("compare", "all", "vector"):
-        tasks["vector_rag"] = asyncio.create_task(_run_vector_arm())
+        runners.append(("vector_rag", _run_vector_arm))
+    if req.mode in ("compare", "all", "kaya"):
+        runners.append(("kaya", _run_kaya_arm))
 
-    results = await asyncio.gather(*tasks.values())
-    for key, val in zip(tasks.keys(), results, strict=True):
-        out[key] = val
+    if os.getenv("KAYA_LOW_MEMORY") == "1":
+        for key, fn in runners:
+            out[key] = await fn()
+            gc.collect()
+    else:
+        tasks = {key: asyncio.create_task(fn()) for key, fn in runners}
+        results = await asyncio.gather(*tasks.values())
+        for key, val in zip(tasks.keys(), results, strict=True):
+            out[key] = val
 
     if req.mode == "all":
         hhits, hlat = state.vector_index.search_filtered_hybrid(req.question, top_k=6)
@@ -318,16 +425,19 @@ async def run_query(req: QueryRequest):
 def get_benchmarks():
     bench_path = EVAL_RESULTS_DIR / "benchmark.json"
     base_path = EVAL_RESULTS_DIR / "baselines.json"
+    load_path = EVAL_RESULTS_DIR / "load.json"
     data: dict = {"has_full_eval": bench_path.exists(), "has_baselines": base_path.exists()}
     if bench_path.exists():
         data["benchmark"] = json.loads(bench_path.read_text(encoding="utf-8"))
     if base_path.exists():
         data["baselines"] = json.loads(base_path.read_text(encoding="utf-8"))
+    if load_path.exists():
+        data["load"] = json.loads(load_path.read_text(encoding="utf-8"))
     return data
 
 
 @app.get("/api/corpus")
-def get_corpus(ticker: str | None = None, year: int | None = None, limit: int = 40):
+def get_corpus(ticker: str | None = None, year: int | None = None, q: str | None = None, offset: int = 0, limit: int = 40):
     filings: dict[str, dict] = {}
     for c in state.chunks:
         entry = filings.setdefault(
@@ -336,14 +446,22 @@ def get_corpus(ticker: str | None = None, year: int | None = None, limit: int = 
         )
         entry["chunks"] += 1
 
+    needle = (q or "").strip().lower()
     filtered = [
         c
         for c in state.chunks
-        if (not ticker or c.ticker == ticker.upper()) and (not year or c.fiscal_year == year)
+        if (not ticker or c.ticker == ticker.upper())
+        and (not year or c.fiscal_year == year)
+        and (not needle or needle in c.text.lower() or needle in c.source_file.lower())
     ]
+    safe_offset = max(0, offset)
+    safe_limit = max(1, min(limit, 120))
     return {
         "total_filings": len(filings),
         "total_chunks": len(state.chunks),
+        "total_filtered": len(filtered),
+        "offset": safe_offset,
+        "limit": safe_limit,
         "tickers": sorted({c.ticker for c in state.chunks}),
         "years": sorted({c.fiscal_year for c in state.chunks}),
         "filings": sorted(filings.values(), key=lambda f: (f["ticker"], f["fiscal_year"])),
@@ -355,13 +473,266 @@ def get_corpus(ticker: str | None = None, year: int | None = None, limit: int = 
                 "fiscal_year": c.fiscal_year,
                 "page_id": c.page_id,
                 "chunk_id": c.chunk_id,
+                "uploaded": c.source_id in state.uploaded_source_ids,
                 "text": c.text,
             }
-            for c in filtered[:limit]
+            for c in filtered[safe_offset : safe_offset + safe_limit]
         ],
         "schema": {
             "entities": [e.name for e in FIN_SCHEMA.entities],
             "relations": [r.type for r in FIN_SCHEMA.relations],
+        },
+    }
+
+
+@app.get("/api/portfolio")
+async def get_portfolio(ticker: str | None = None):
+    """Issuer-level diligence summary: filings timeline, uploaded documents, and HydraDB retired disclosures."""
+    by_ticker: dict[str, dict] = {}
+    for c in state.chunks:
+        entry = by_ticker.setdefault(
+            c.ticker,
+            {
+                "ticker": c.ticker,
+                "fiscal_years": set(),
+                "filings": {},
+                "chunk_count": 0,
+                "uploaded_count": 0,
+            },
+        )
+        entry["fiscal_years"].add(c.fiscal_year)
+        entry["chunk_count"] += 1
+        if c.source_id in state.uploaded_source_ids:
+            entry["uploaded_count"] += 1
+        f_entry = entry["filings"].setdefault(
+            c.source_file,
+            {"source_file": c.source_file, "fiscal_year": c.fiscal_year, "chunks": 0, "uploaded": c.source_id in state.uploaded_source_ids},
+        )
+        f_entry["chunks"] += 1
+
+    retired_by_ticker: dict[str, list[dict]] = {t: [] for t in by_ticker}
+    if state.cached_ready:
+        try:
+            ns = get_settings().namespace
+            client = HydraHTTPClient()
+            res = await asyncio.to_thread(
+                client.query,
+                "MATCH (a:Entity {ns: $ns})-[r:RELATES]->(b) WHERE r.ns = $ns AND r.is_current = false "
+                "RETURN a.sid AS from_entity, r.etype AS relation, b.sid AS to_entity, "
+                "r.event_time AS event_time, r.invalidated_at AS invalidated_at LIMIT 160",
+                read_only=True,
+                parameters={"ns": ns},
+            )
+            cols = res.get("columns", [])
+            for row in res.get("rows", []):
+                rec = dict(zip(cols, row, strict=False))
+                hay = f"{rec.get('from_entity', '')} {rec.get('to_entity', '')}".upper()
+                for t in by_ticker:
+                    if t in hay and len(retired_by_ticker[t]) < 12:
+                        retired_by_ticker[t].append(rec)
+        except Exception as exc:  # noqa: BLE001
+            logging.getLogger(__name__).debug("Portfolio retired relation query skipped: %s", exc)
+
+    selected = ticker.upper() if ticker else None
+    issuers = []
+    for t in sorted(by_ticker.keys()):
+        if selected and t != selected:
+            continue
+        item = by_ticker[t]
+        issuers.append(
+            {
+                "ticker": t,
+                "fiscal_years": sorted(item["fiscal_years"]),
+                "chunk_count": item["chunk_count"],
+                "uploaded_count": item["uploaded_count"],
+                "filings": sorted(item["filings"].values(), key=lambda f: (f["fiscal_year"], f["source_file"])),
+                "retired_disclosures": retired_by_ticker.get(t, []),
+            }
+        )
+    return {"total_issuers": len(by_ticker), "issuers": issuers}
+
+
+async def _register_live_ingest(new_chunks: list[FilingChunk]) -> dict:
+    await _ensure_hydradb_ready()
+    summary = await ingest_live_chunks(new_chunks, get_settings(), persist=True)
+    existing_sids = {c.source_id for c in state.chunks}
+    fresh = [c for c in new_chunks if c.source_id not in existing_sids]
+    for c in fresh:
+        state.chunks.append(c)
+        state.uploaded_source_ids.add(c.source_id)
+    if state.vector_index is not None:
+        await asyncio.to_thread(state.vector_index.add_chunks, fresh)
+    if state.graph_engine is not None:
+        state.graph_engine.register_chunks(fresh)
+        await state.graph_engine.refresh_sources()
+    asyncio.create_task(_refresh_health_cache())
+    return {"ok": True, **summary}
+
+
+@app.post("/api/ingest")
+async def ingest_text_filing(req: IngestTextRequest):
+    """Ingest pasted filing/contract/release text live into HydraDB via SelfGraph."""
+    if state.vector_index is None:
+        raise HTTPException(status_code=503, detail="Backend still initializing")
+    new_chunks = chunk_document(
+        ticker=req.ticker,
+        fiscal_year=req.fiscal_year,
+        source_file=f"{req.ticker.upper()}_{req.title.replace(' ', '_')}_{req.fiscal_year}.txt",
+        text=req.text,
+        start_idx=10000 + len(state.chunks),
+    )
+    try:
+        return await _register_live_ingest(new_chunks)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Live ingestion failed: {exc}") from exc
+
+
+@app.post("/api/ingest-file")
+async def ingest_file_filing(
+    file: Annotated[UploadFile, File()],
+    ticker: Annotated[str, Form()],
+    fiscal_year: Annotated[int, Form()] = 2024,
+):
+    """Ingest an uploaded PDF/TXT/MD filing live into HydraDB via SelfGraph."""
+    if state.vector_index is None:
+        raise HTTPException(status_code=503, detail="Backend still initializing")
+    raw = await file.read()
+    if not raw or len(raw) > 12_000_000:
+        raise HTTPException(status_code=400, detail="File must be non-empty and under 12 MB.")
+    filename = file.filename or f"{ticker.upper()}_10k_{fiscal_year}.txt"
+    is_pdf = filename.lower().endswith(".pdf") or file.content_type == "application/pdf"
+    try:
+        new_chunks = chunk_document(
+            ticker=ticker,
+            fiscal_year=fiscal_year,
+            source_file=filename,
+            pdf_bytes=raw if is_pdf else None,
+            text=None if is_pdf else raw.decode("utf-8", errors="replace"),
+            start_idx=10000 + len(state.chunks),
+        )
+        if not new_chunks:
+            raise HTTPException(status_code=400, detail="Could not extract readable text from file.")
+        return await _register_live_ingest(new_chunks)
+    except HTTPException:
+        raise
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"File ingestion failed: {exc}") from exc
+
+
+@app.post("/api/temporal-diff")
+async def run_temporal_diff(req: TemporalDiffRequest):
+    """Compare a HydraDB temporal snapshot at two dates plus superseded vs active graph edges."""
+    if state.vector_index is None:
+        raise HTTPException(status_code=503, detail="Backend still initializing")
+    await _ensure_hydradb_ready()
+
+    engine = await _get_graph_engine()
+    ns = get_settings().namespace
+    earlier_iso = req.earlier_as_of.strip() or "2022-12-31T23:59:59Z"
+    later_iso = req.later_as_of.strip() or None
+
+    client = HydraHTTPClient()
+    retired_cypher = (
+        "MATCH (a:Entity {ns: $ns})-[r:RELATES]->(b) "
+        "WHERE r.ns = $ns AND r.is_current = false "
+        "RETURN a.sid AS from_entity, r.etype AS relation, b.sid AS to_entity, "
+        "r.event_time AS event_time, r.invalidated_at AS invalidated_at LIMIT 120"
+    )
+    low_mem = os.getenv("KAYA_LOW_MEMORY") == "1"
+    earlier_res = await engine.retrieve_evidence(
+        req.question,
+        as_of=earlier_iso,
+        depth=1 if low_mem else 2,
+        k=5 if low_mem else 6,
+        budget_tokens=2000 if low_mem else 2500,
+        include_historical_subwalks=False,
+        include_passage_fallback=not low_mem,
+        include_path=False,
+    )
+    later_res = await engine.retrieve_evidence(
+        req.question,
+        as_of=later_iso,
+        depth=1 if low_mem else 2,
+        k=5 if low_mem else 6,
+        budget_tokens=2000 if low_mem else 2500,
+        include_historical_subwalks=False,
+        include_passage_fallback=not low_mem,
+        include_path=False,
+    )
+    retired_res = await asyncio.to_thread(
+        client.query, retired_cypher, read_only=True, parameters={"ns": ns}
+    )
+
+    earlier_edges = {e["id"]: e for e in earlier_res.edges}
+    later_edges = {e["id"]: e for e in later_res.edges}
+    retired_in_walk = [e for e in earlier_res.edges if e["id"] not in later_edges or not e.get("is_current", True)]
+    added_or_current = [e for e in later_res.edges if e["id"] not in earlier_edges and e.get("is_current", True)]
+    persisted = [e for e in later_res.edges if e["id"] in earlier_edges and e.get("is_current", True)]
+
+    terms = [t.lower() for t in re.findall(r"[A-Za-z]{2,}", f"{req.ticker or ''} {req.question}") if len(t) >= 3]
+    retired_cols = retired_res.get("columns", [])
+    retired_global: list[dict] = []
+    for row in retired_res.get("rows", []):
+        rec = dict(zip(retired_cols, row, strict=False))
+        hay = f"{rec.get('from_entity', '')} {rec.get('relation', '')} {rec.get('to_entity', '')}".lower()
+        score = sum(1 for tok in terms if tok in hay)
+        if req.ticker and req.ticker.lower() in hay:
+            score += 5
+        rec["_match"] = score
+        retired_global.append(rec)
+    retired_global.sort(key=lambda r: (-r["_match"], str(r.get("invalidated_at") or "")))
+    matched_retired = [{k: v for k, v in r.items() if k != "_match"} for r in retired_global if r["_match"] > 0][:12]
+    if not matched_retired:
+        matched_retired = [{k: v for k, v in r.items() if k != "_match"} for r in retired_global[:8]]
+
+    summary_text = ""
+    llm_ms = 0.0
+    cost_usd = 0.0
+    if req.include_synthesis and state.llm is not None:
+        diff_prompt = (
+            f"Question: {req.question}\n\n"
+            f"Compare what the SEC 10-K temporal graph recorded AS OF {earlier_iso} versus CURRENT.\n"
+            "Call out facts, debt limits, risks, or ownership links that were retired/superseded vs newly active.\n\n"
+            f"--- SNAPSHOT A ({earlier_iso}) ---\n{earlier_res.context[:5500]}\n\n"
+            f"--- SNAPSHOT B ({later_iso or 'CURRENT FY2024'}) ---\n{later_res.context[:5500]}"
+        )
+        try:
+            reply = await _safe_llm_answer(req.question, diff_prompt)
+            summary_text = reply.text
+            llm_ms = round(reply.latency_ms, 2)
+            cost_usd = round(reply.cost_usd, 6)
+        except HTTPException:
+            summary_text = "Synthesis skipped (API key missing or rate limited); inspect verified temporal graph deltas below."
+
+    return {
+        "question": req.question,
+        "earlier_as_of": earlier_iso,
+        "later_as_of": later_iso or "current",
+        "synthesis": summary_text,
+        "llm_ms": llm_ms,
+        "cost_usd": cost_usd,
+        "earlier": {
+            "retrieval_ms": round(earlier_res.retrieval_ms, 2),
+            "answerability": earlier_res.answerability,
+            "sources": earlier_res.sources,
+            "edges": earlier_res.edges[:30],
+        },
+        "later": {
+            "retrieval_ms": round(later_res.retrieval_ms, 2),
+            "answerability": later_res.answerability,
+            "sources": later_res.sources,
+            "edges": later_res.edges[:30],
+        },
+        "delta": {
+            "retired_or_superseded": retired_in_walk[:20],
+            "newly_active": added_or_current[:20],
+            "persisted": persisted[:20],
+            "hydradb_invalidated_relations": matched_retired,
+            "total_invalidated_in_graph": len(retired_global),
         },
     }
 
@@ -372,6 +743,7 @@ async def run_cypher(req: CypherRequest):
         assert_read_only(req.query)
     except UnsafeCypher as exc:
         raise HTTPException(status_code=400, detail=exc.rejection.as_dict()) from exc
+    await _ensure_hydradb_ready()
     client = HydraHTTPClient()
     try:
         res = await asyncio.to_thread(client.query, req.query, read_only=True)

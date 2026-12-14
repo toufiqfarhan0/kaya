@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from dataclasses import dataclass
 
 import numpy as np
-import tiktoken
 
 from .config import DATA_DIR, get_settings
 from .data import FilingChunk
@@ -35,7 +35,16 @@ class VectorIndex:
         for i, c in enumerate(chunks):
             self.bm25.add(i, f"{c.ticker} {c.fiscal_year} {c.text}")
         self.tickers = sorted({c.ticker for c in chunks})
-        self._enc = tiktoken.get_encoding("o200k_base")
+        self._enc = None
+
+    def _count_tokens(self, text: str) -> int:
+        if os.getenv("KAYA_LOW_MEMORY") == "1":
+            return max(1, len(text) // 4)
+        if self._enc is None:
+            import tiktoken
+
+            self._enc = tiktoken.get_encoding("o200k_base")
+        return len(self._enc.encode(text))
 
     @property
     def embedder(self):
@@ -107,13 +116,31 @@ class VectorIndex:
         hits = [RetrievedChunk(chunk=self.chunks[i], score=s) for i, s in ranked]
         return hits, (time.perf_counter() - t0) * 1000.0
 
+    def add_chunks(self, new_chunks: list[FilingChunk]) -> None:
+        """Append newly ingested chunks to the dense + BM25 index live without recomputing existing rows."""
+        existing = {c.source_id for c in self.chunks}
+        fresh = [c for c in new_chunks if c.source_id not in existing]
+        if not fresh:
+            return
+        texts = [f"[{c.ticker} 10-K FY{c.fiscal_year}] {c.text}" for c in fresh]
+        vecs = np.asarray(list(self.embedder.embed(texts, batch_size=16)), dtype=np.float32)
+        norms = np.linalg.norm(vecs, axis=1, keepdims=True)
+        norms[norms == 0] = 1.0
+        vecs = vecs / norms
+        start_idx = len(self.chunks)
+        for offset, c in enumerate(fresh):
+            self.chunks.append(c)
+            self.bm25.add(start_idx + offset, f"{c.ticker} {c.fiscal_year} {c.text}")
+        self.embeddings = np.vstack([self.embeddings, vecs]) if len(self.embeddings) else vecs
+        self.tickers = sorted({c.ticker for c in self.chunks})
+
     def format_context(self, hits: list[RetrievedChunk], budget_tokens: int = 3000) -> str:
         lines: list[str] = []
         used = 0
         for i, h in enumerate(hits, start=1):
             c = h.chunk
             block = f"[{i}] ({c.source_file}, {c.page_id}, {c.chunk_id}, FY{c.fiscal_year}):\n{c.text}"
-            toks = len(self._enc.encode(block))
+            toks = self._count_tokens(block)
             if used + toks > budget_tokens and lines:
                 break
             lines.append(block)

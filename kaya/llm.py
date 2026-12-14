@@ -34,8 +34,9 @@ FALLBACK_MODELS: tuple[str, ...] = (
 )
 
 QA_SYSTEM_PROMPT = (
-    "You are a financial research analyst answering multi-hop benchmark questions from SEC Form 10-K excerpts "
-    "(and any traversed knowledge graph paths provided). Trace and explain how the entities, standards, regulators, "
+    "You are a financial research analyst answering multi-hop filing questions from SEC Form 10-K excerpts "
+    "(and any traversed knowledge graph paths provided). Cite supporting sources inline using bracketed numbers "
+    "[1], [2], etc. matching the numbered filing excerpts. Trace and explain how the entities, standards, regulators, "
     "or financial figures across all cited excerpts link step by step from the text, naming each filing and fiscal year. "
     "Even when two companies are bridged through a shared agency, standard, or topic, summarize each company's facts "
     "and how they relate across the excerpts. Only state insufficient evidence if the key company or metric is absent from every excerpt."

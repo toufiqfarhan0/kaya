@@ -26,6 +26,33 @@ def _get_chunks():
 
 
 @mcp.tool()
+async def health() -> str:
+    """Check HydraDB 0.5.0 readiness and entity/relation/source counts for the active namespace."""
+    settings = get_settings()
+    client = HydraHTTPClient(settings)
+    ready = await asyncio.to_thread(client.ready)
+    counts: dict = {}
+    if ready:
+        try:
+            g = make_selfgraph(settings, with_llm=False)
+            async with g:
+                rd = await g.readiness()
+                counts = dict(rd.counts) if rd.counts else {}
+        except Exception as exc:  # noqa: BLE001
+            counts = {"error": str(exc)}
+    return json.dumps(
+        {
+            "status": "ok" if ready else "offline",
+            "hydradb_ready": ready,
+            "namespace": settings.namespace,
+            "corpus_chunks": len(_get_chunks()),
+            "graph_counts": counts,
+        },
+        indent=2,
+    )
+
+
+@mcp.tool()
 async def schema() -> str:
     """Return the Kaya SEC 10-K ontology and HydraDB OpenCypher read rules."""
     entities = [e.name for e in FIN_SCHEMA.entities]
@@ -46,6 +73,42 @@ async def schema() -> str:
 
 
 @mcp.tool()
+async def list_portfolio() -> str:
+    """List ingested SEC issuers, fiscal years, chunk counts, and retired disclosure counts from HydraDB."""
+    chunks = _get_chunks()
+    settings = get_settings()
+    filings: dict[str, dict] = {}
+    for c in chunks:
+        entry = filings.setdefault(
+            c.ticker,
+            {"ticker": c.ticker, "years": set(), "chunks": 0},
+        )
+        entry["years"].add(c.fiscal_year)
+        entry["chunks"] += 1
+
+    retired_rows = []
+    try:
+        client = HydraHTTPClient(settings)
+        res = await asyncio.to_thread(
+            client.query,
+            "MATCH (a:Entity {ns: $ns})-[r:RELATES]->(b) WHERE r.ns = $ns AND r.is_current = false "
+            "RETURN a.sid AS from_entity, r.etype AS relation, b.sid AS to_entity, r.invalidated_at AS invalidated_at LIMIT 50",
+            read_only=True,
+            parameters={"ns": settings.namespace},
+        )
+        cols = res.get("columns", [])
+        retired_rows = [dict(zip(cols, r, strict=False)) for r in res.get("rows", [])]
+    except Exception as exc:  # noqa: BLE001
+        retired_rows = [{"warning": str(exc)}]
+
+    issuers = [
+        {"ticker": v["ticker"], "fiscal_years": sorted(v["years"]), "chunks": v["chunks"]}
+        for v in sorted(filings.values(), key=lambda x: x["ticker"])
+    ]
+    return json.dumps({"issuers": issuers, "retired_relations_sample": retired_rows}, indent=2)
+
+
+@mcp.tool()
 async def check_answerable(question: str, as_of: str | None = None) -> str:
     """Check whether the HydraDB graph contains grounded entities and paths for a question."""
     g = make_selfgraph(with_llm=False)
@@ -59,7 +122,7 @@ async def trace_question(question: str, as_of: str | None = None, depth: int = 3
     """Traverse HydraDB from question seeds and return graph paths, conflicts, and 10-K sources."""
     chunks = _get_chunks()
     async with KayaGraphEngine(chunks) as engine:
-        res = await engine.retrieve_evidence(question, as_of=as_of, depth=depth)
+        res = await engine.retrieve_evidence(question, as_of=as_of, depth=depth, include_answerability=True)
         return json.dumps(
             {
                 "answerability": res.answerability,
@@ -83,8 +146,11 @@ async def cypher(query: str) -> str:
     except UnsafeCypher as exc:
         return json.dumps({"error": exc.rejection.as_dict()}, indent=2)
     client = HydraHTTPClient()
-    res = await asyncio.to_thread(client.query, query, read_only=True)
-    return json.dumps(res, indent=2)
+    try:
+        res = await asyncio.to_thread(client.query, query, read_only=True)
+        return json.dumps(res, indent=2)
+    except Exception as exc:  # noqa: BLE001
+        return json.dumps({"error": {"code": "hydradb_query_error", "message": str(exc)}}, indent=2)
 
 
 if __name__ == "__main__":
