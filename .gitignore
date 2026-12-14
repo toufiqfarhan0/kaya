@@ -20,7 +20,8 @@ frontend/dist/
 
 # Data & HydraDB local storage
 data/raw/
-data/cache/
+data/cache/*
+!data/cache/embeddings_826.npy
 hydradb-data/
 *.kuzu
 *.sqlite
