@@ -166,8 +166,12 @@ async def evaluate(
                 else:
                     sids = kaya_sids[idx]
                     ret_ms = kaya_lats[idx]
-                    toks = index._enc.encode(kaya_contexts[idx])
-                    ctx = index._enc.decode(toks[:4000]) if len(toks) > 4000 else kaya_contexts[idx]
+                    raw_ctx = kaya_contexts[idx]
+                    if index._count_tokens(raw_ctx) > 4000 and index._enc is not None:
+                        toks = index._enc.encode(raw_ctx)
+                        ctx = index._enc.decode(toks[:4000])
+                    else:
+                        ctx = raw_ctx[:16000]
 
                 reply = await asyncio.to_thread(_call_with_backoff, llm.answer, q.question, ctx)
                 await asyncio.sleep(3.5)
@@ -279,7 +283,7 @@ async def evaluate(
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--top-k", type=int, default=6)
-    parser.add_argument("--llm-n", type=int, default=15)
+    parser.add_argument("--llm-n", type=int, default=45)
     parser.add_argument(
         "--scope",
         choices=("cohort", "ingested", "all"),

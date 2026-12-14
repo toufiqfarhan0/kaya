@@ -1,0 +1,39 @@
+{
+  "generated_at": "2026-12-14T08:38:12.869803+00:00",
+  "host": "http://127.0.0.1:8000",
+  "profile": "local-docker-hydradb",
+  "concurrency": 4,
+  "requests_per_endpoint": 8,
+  "results": [
+    {
+      "endpoint": "GET /api/health",
+      "requests": 8,
+      "concurrency": 4,
+      "errors": 0,
+      "rps": 217.62,
+      "p50_ms": 11.29,
+      "p95_ms": 27.4,
+      "p99_ms": 28.21
+    },
+    {
+      "endpoint": "POST /api/cypher (retired edges)",
+      "requests": 8,
+      "concurrency": 4,
+      "errors": 0,
+      "rps": 7.26,
+      "p50_ms": 520.32,
+      "p95_ms": 605.99,
+      "p99_ms": 628.01
+    },
+    {
+      "endpoint": "POST /api/temporal-diff (dual snapshot, no LLM)",
+      "requests": 2,
+      "concurrency": 1,
+      "errors": 0,
+      "rps": 0.02,
+      "p50_ms": 59061.12,
+      "p95_ms": 65164.65,
+      "p99_ms": 65707.18
+    }
+  ]
+}

@@ -1,27 +1,26 @@
-# Deploying Kaya on Render Free Tier
+# Deploying Kaya (Railway Full-Accuracy & Render Free Tier)
 
-Kaya deploys to Render's free web service tier (512 MB RAM, 0.1 CPU, no credit card, no persistent disk) using a single combined container defined in [infra/render/Dockerfile](../infra/render/Dockerfile) and [render.yaml](../render.yaml).
+## Primary Deployment: Railway (Full Local Accuracy, No `512 MiB` Limits)
 
-## Architecture on Render
+Kaya deploys cleanly to Railway (`$5.00` Limited Trial / `1 GB` RAM & `2 vCPU` per service, or Hobby) with **zero `512 MiB` downgrades (`KAYA_LOW_MEMORY=0`)** using [railway.toml](../railway.toml), [infra/railway/Dockerfile](../infra/railway/Dockerfile), and [infra/railway/entrypoint.sh](../infra/railway/entrypoint.sh).
 
-1. **Single container on loopback**: HydraDB 0.5.0 (`graph-node`) binds exclusively to `127.0.0.1:7687/8443/9090`, while FastAPI (`uvicorn`) binds to `0.0.0.0:$PORT` serving both `/api/*` and the compiled React SPA (`frontend/dist`).
-2. **Baked graph snapshot (`316 / 316` cohort chunks)**: Because Render Free Tier has no persistent disk and 0.1 CPU, the Docker build pulls the pre-ingested `kaya_v2` HydraDB `/data/store` snapshot from the public release tarball (`STORE_TARBALL_URL`), caches `BAAI/bge-small-en-v1.5` ONNX weights and `o200k_base` tiktoken encodings at build time, and shares a single `TextEmbedding` instance across HydraDB retrieval and Vector RAG so total resident RAM stays under 512 MB.
-3. **Instant warmup probe responder**: [infra/render/entrypoint.sh](../infra/render/entrypoint.sh) immediately binds `$PORT` and returns HTTP `200` on `/api/health` (and `503 Retry-After: 20` on UI/API routes) while HydraDB opens `/data/store` on 0.1 CPU, then hands `$PORT` cleanly to `uvicorn`.
-4. **Keep-alive**: [.github/workflows/keepalive.yml](../.github/workflows/keepalive.yml) pings `$LIVE_URL/api/health` every 5 minutes so Render doesn't spin the free instance down between judge tests.
+### Why This Matches Local Execution
+- **Full retrieval & synthesis (`KAYA_LOW_MEMORY=0`)**: Runs dual-seed `embeddings` + `synonyms` Personalized PageRank, lexical & cross-company peer arms, historical `as_of` snapshots, `SourceVersion` sub-chunk refresh (`refresh_sources()`), `tiktoken` (`o200k_base`) token parity, and parallel arm execution — identical to local Docker + `uvicorn`.
+- **No 8 MiB HydraDB cursor bottleneck**: Unlike Render's cramped 512 MiB limits, [infra/railway/Dockerfile](../infra/railway/Dockerfile) configures `GRAPH_MAX_CURSOR_BUFFER_BYTES=67108864` (`64 MiB`), `GRAPH_DATA_CACHE_BYTES=67108864`, and `GRAPH_SLATE_DB_CACHE_BYTES=134217728` so stored entity-vector queries succeed cleanly on Railway.
+- **Pre-warmed image**: Bakes the `kaya_v2` store snapshot (`316 / 316` cohort chunks + `35` prior chunks), `FastEmbed` BGE weights, `tiktoken` `o200k_base`, `826`-chunk `embeddings_826.npy`, and compiled React SPA (`frontend/dist`).
 
-## Quick Deploy Options
+### Deploy to Railway in 3 Steps
+1. Open [Railway](https://railway.app) -> **New Project** -> **Deploy from GitHub Repo** -> select `toufiqfarhan0/kaya`. Railway detects [railway.toml](../railway.toml) (`builder = "DOCKERFILE"`, `dockerfilePath = "infra/railway/Dockerfile"`, `healthcheckPath = "/api/health"`, `sleepApplication = false`) automatically.
+2. Under **Variables**, add:
+   - `GEMINI_API_KEY` (required)
+   - `GEMINI_API_KEY_1` (optional backup key for automatic quota rotation)
+3. Open **Settings** -> **Networking** -> **Generate Domain** to get your live `https://<service>.up.railway.app` URL.
 
-### Option A: One-Click Blueprint in Render Dashboard (No Paid Plan Needed)
-1. Push the repository to GitHub (already at `https://github.com/toufiqfarhan0/kaya`).
-2. In Render Dashboard -> **New +** -> **Blueprint** -> connect `toufiqfarhan0/kaya` (`render.yaml` is detected automatically).
-3. Add `GEMINI_API_KEY` (and optionally `GEMINI_API_KEY_1` for automatic quota rotation) under environment variables and click **Deploy Blueprint**.
+---
 
-### Option B: CLI / API Deploy via GHCR Image
-GitHub Actions ([.github/workflows/render-image.yml](../.github/workflows/render-image.yml)) builds and pushes `ghcr.io/toufiqfarhan0/kaya-render:latest` on every push to `main`.
+## Backup Deployment: Render Free Tier (`512 MiB`, `0.1 vCPU`)
 
-```bash
-export RENDER_API_KEY=...
-export GEMINI_API_KEY=...
-bash infra/render/deploy.sh setup
-bash infra/render/deploy.sh status
-```
+If no Railway credit is available, Kaya also builds for Render's Free Tier (`512 MiB` RAM, `0.1 CPU`, no credit card) via [infra/render/Dockerfile](../infra/render/Dockerfile) and [render.yaml](../render.yaml):
+- Enables `KAYA_LOW_MEMORY=1` (`_LowMemORTEmbedder`, `synonyms`-only single walk, sequential query execution, smaller HydraDB caches) so the single container fits under `512 MiB` zero-swap RAM.
+- Uses [.github/workflows/keepalive.yml](../.github/workflows/keepalive.yml) to ping `$LIVE_URL/api/health` every 5 minutes against cold-sleep.
+- In Render Dashboard -> **New +** -> **Blueprint** -> connect `toufiqfarhan0/kaya`, set `GEMINI_API_KEY` (+ optional `GEMINI_API_KEY_1`), and deploy.

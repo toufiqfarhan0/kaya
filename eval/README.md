@@ -4,7 +4,7 @@ Reproducible retrieval and end-to-end QA benchmark comparing **Plain Vector RAG*
 
 ## Dataset & Pre-Committed Cohort
 
-- **Benchmark**: `FinReflectKG-MultiHopQA` (`domyn/FinMultiHopQA` official `test` split, cached at `data/raw/finreflectkg_multihopqa.json` via `kaya/data.py`).
+- **Benchmark**: `FinReflectKG-MultiHopQA` (`finreflectkg/finreflectkg-multihopqa` curated `555`-question evaluation-only release aligned with `domyn/FinMultiHopQA` official `test` split, cached at `data/raw/finreflectkg_multihopqa.json` via `kaya/data.py`; no train split and zero Q&A fine-tuning).
 - **Full test split**: `555` multi-hop questions across `826` unique Form 10-K chunks (`157` filings, `FY2022–FY2024`), each labeled with deterministic gold `[Filing, Page, Chunk]` source IDs.
 - **Default evaluation slice (`--scope cohort`)**: Pre-committed `15`-company / `5`-sector S&P 100 cohort (`COHORT_TICKERS` in `kaya/data.py`) totaling **`316` chunks** and **`208` complete multi-hop test questions** (every gold hop belongs to the 15 tickers):
   - **Financials**: `JPM`, `GS`, `BLK`, `MET`, `COF`
@@ -26,7 +26,7 @@ All three arms run in [`run_eval.py`](run_eval.py) over the identical `eval_chun
 
 - **`vector_rag`**: Cosine similarity over normalized `BAAI/bge-small-en-v1.5` chunk embeddings (`VectorIndex.search_vector`).
 - **`filtered_hybrid_rag`**: Reciprocal Rank Fusion (`k=60`) combining dense top-40 and BM25 top-40 plus metadata boosts (`+0.012` ticker match, `+0.008` fiscal-year match) (`VectorIndex.search_filtered_hybrid`).
-- **`kaya_graph`**: Dual-seed Personalized PageRank (`seeds="embeddings"` + `seeds="synonyms"`, `rerank="lexical"`, `skip_hubs=True`, `depth=3`, `include_answerability=False`) plus historical `as_of` queries when multiple years appear in the question (`KayaGraphEngine.retrieve_evidence`).
+- **`kaya_graph`**: Dual-seed Personalized PageRank (`seeds="embeddings"` + `seeds="synonyms"`, `rerank="lexical"`, `skip_hubs=True`, `depth=3`, `include_answerability=False`), `SourceVersion` sub-chunk mapping (`sv_to_sid`), cross-company peer arm + RRF rerank within HydraDB candidates, plus synonym-seeded `as_of` queries when historical years appear in the question (`KayaGraphEngine.retrieve_evidence`).
 
 ## Metrics & Outputs
 
@@ -62,8 +62,8 @@ uv run python -m eval.report
 Useful flags for [`run_eval.py`](run_eval.py) and [`run_baselines.py`](run_baselines.py):
 
 ```bash
-# Evaluate a larger stratified E2E LLM sample (default: 15)
-uv run python -m eval.run_eval --llm-n 30
+# Evaluate a larger stratified E2E LLM sample (default: 45)
+uv run python -m eval.run_eval --llm-n 45
 
 # Deterministic retrieval only across the 208 cohort questions (zero LLM calls)
 uv run python -m eval.run_eval --scope cohort --llm-n 0
@@ -73,4 +73,7 @@ uv run python -m eval.run_eval --scope all --llm-n 0
 
 # Run Vector RAG and Filtered Hybrid RAG baselines across all 555 questions
 uv run python -m eval.run_baselines
+
+# Measure HTTP & HydraDB throughput + p50/p95/p99 latency against a running server
+make load
 ```
