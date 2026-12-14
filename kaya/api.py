@@ -91,9 +91,27 @@ async def _refresh_health_cache() -> None:
                     )
                     state.cached_counts = {"namespace": ns, "sample_rows": len(probe.get("rows", []))}
                 else:
+                    from selfgraph import _maintenance, _ops
+
                     engine = await _get_graph_engine()
-                    rd = await asyncio.wait_for(engine._graph.readiness(), timeout=90.0)
-                    state.cached_counts = dict(rd.counts) if rd.counts else {}
+                    src_cnt = len(engine._sv_to_sid)
+                    if src_cnt and not state.cached_counts:
+                        state.cached_counts = {"sources": src_cnt}
+                    reader = await engine._graph._reader()
+                    at = await _ops.read_at(reader, engine._graph.namespace)
+                    ents = await asyncio.wait_for(
+                        _maintenance.scan_entities(reader, engine._graph.namespace),
+                        timeout=180.0,
+                    )
+                    rels = await asyncio.wait_for(
+                        _maintenance.scan_relations(reader, engine._graph.namespace, at),
+                        timeout=180.0,
+                    )
+                    state.cached_counts = {
+                        "entities": len(ents),
+                        "relations": len(rels),
+                        "sources": src_cnt,
+                    }
             except Exception as exc:  # noqa: BLE001
                 logging.getLogger(__name__).warning("Health refresh failed: %s", exc)
                 if state.graph_engine is not None and not state.cached_counts:
@@ -209,12 +227,13 @@ async def _ensure_hydradb_ready(timeout_s: float = 15.0) -> None:
 
 @app.get("/api/health")
 async def health():
-    counts_stale = state.cached_counts_ts > 0.0 and (time.monotonic() - state.cached_counts_ts) > 300.0
+    counts_stale = state.cached_counts_ts > 0.0 and (time.monotonic() - state.cached_counts_ts) > 3600.0
     missing_counts = (
         state.cached_ready
-        and not state.cached_counts
+        and state.cached_counts.get("entities") is None
+        and os.getenv("KAYA_LOW_MEMORY") != "1"
         and state.cached_counts_ts > 0.0
-        and (time.monotonic() - state.cached_counts_ts) > 15.0
+        and (time.monotonic() - state.cached_counts_ts) > 30.0
     )
     if counts_stale or missing_counts:
         state.cached_counts_ts = time.monotonic()

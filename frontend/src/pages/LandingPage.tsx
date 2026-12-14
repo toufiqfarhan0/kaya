@@ -89,7 +89,7 @@ export function LandingPage() {
   };
   const entities = safeCount(health?.graph_counts?.entities);
   const relations = safeCount(health?.graph_counts?.relations);
-  const sources = safeCount(health?.graph_counts?.sources) ?? safeCount(health?.corpus_chunks);
+  const sources = safeCount(health?.graph_counts?.sources);
 
   const pct = (v?: number) => (v != null ? `${(v * 100).toFixed(1)}%` : "—");
   const e2eAccPct = kayaE2E?.accuracy != null ? `${(kayaE2E.accuracy * 100).toFixed(1)}%` : "—";
@@ -175,9 +175,15 @@ export function LandingPage() {
                 </dd>
               </div>
               <div className="readout__cell">
-                <dt>{entities != null ? "Indexed entities" : "Indexed filings"}</dt>
+                <dt>{entities != null ? "Indexed entities" : sources != null ? "Indexed filings" : "Benchmark QAs"}</dt>
                 <dd className="num">
-                  {entities != null ? entities.toLocaleString() : sources != null ? sources.toLocaleString() : "—"}
+                  {entities != null
+                    ? entities.toLocaleString()
+                    : sources != null
+                      ? sources.toLocaleString()
+                      : health?.benchmark_questions != null
+                        ? health.benchmark_questions.toLocaleString()
+                        : "—"}
                 </dd>
               </div>
               <div className="readout__cell">
@@ -249,7 +255,9 @@ export function LandingPage() {
                     <span className="switch-row__title">Debt instruments &amp; risks</span>
                     <span className="switch-row__sub">Credit facilities, covenants, maturities, and geographies</span>
                   </span>
-                  <span className="switch-row__count">{sources != null ? `${sources} chunks` : "—"}</span>
+                  <span className="switch-row__count">
+                    {sources != null ? `${sources} chunks` : health?.corpus_chunks != null ? `${health.corpus_chunks} chunks` : "—"}
+                  </span>
                   <span className="switch-track" aria-hidden="true" />
                 </button>
               </li>
@@ -383,7 +391,7 @@ export function LandingPage() {
             <div>
               <h2 className="t-h2">Reproducible <code>make eval</code> ledger</h2>
               <p className="lead" style={{ marginTop: "var(--space-xs)" }}>
-                Same {sources != null ? sources : "indexed"} 10-K chunks, same{" "}
+                Same {sources != null ? sources : (health?.corpus_chunks ?? "indexed")} 10-K chunks, same{" "}
                 <code>BAAI/bge-small-en-v1.5</code> embedder, same{" "}
                 <code>gemini-3.5-flash-lite</code> generator.
               </p>
