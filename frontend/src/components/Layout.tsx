@@ -58,13 +58,13 @@ export function Layout() {
               to="/workbench"
               className={({ isActive }) => `nav__link${isActive ? " nav__link--active" : ""}`}
             >
-              Diligence Terminal
+              Ask
             </NavLink>
             <NavLink
               to="/explorer"
               className={({ isActive }) => `nav__link${isActive ? " nav__link--active" : ""}`}
             >
-              Portfolios &amp; Filings
+              Filings
             </NavLink>
             <NavLink
               to="/benchmarks"
@@ -73,10 +73,16 @@ export function Layout() {
               Benchmarks
             </NavLink>
             <NavLink
+              to="/pitch"
+              className={({ isActive }) => `nav__link${isActive ? " nav__link--active" : ""}`}
+            >
+              Pitch
+            </NavLink>
+            <NavLink
               to="/docs"
               className={({ isActive }) => `nav__link${isActive ? " nav__link--active" : ""}`}
             >
-              API &amp; MCP
+              Docs
             </NavLink>
           </nav>
 
@@ -129,11 +135,11 @@ export function Layout() {
                   : "Connecting to HydraDB store…"}
             </span>
             <div className="foot__links">
-              <Link to="/workbench">Terminal</Link>
-              <Link to="/explorer">Portfolios</Link>
+              <Link to="/workbench">Ask</Link>
+              <Link to="/explorer">Filings</Link>
               <Link to="/benchmarks">Benchmarks</Link>
-              <Link to="/docs">API &amp; MCP</Link>
-              <Link to="/pitch">Overview Deck</Link>
+              <Link to="/pitch">Pitch</Link>
+              <Link to="/docs">Docs</Link>
             </div>
           </div>
         </div>
