@@ -92,7 +92,7 @@ async def _refresh_health_cache() -> None:
                     state.cached_counts = {"namespace": ns, "sample_rows": len(probe.get("rows", []))}
                 else:
                     engine = await _get_graph_engine()
-                    rd = await asyncio.wait_for(engine._graph.readiness(), timeout=35.0)
+                    rd = await asyncio.wait_for(engine._graph.readiness(), timeout=90.0)
                     state.cached_counts = dict(rd.counts) if rd.counts else {}
             except Exception as exc:  # noqa: BLE001
                 logging.getLogger(__name__).warning("Health refresh failed: %s", exc)

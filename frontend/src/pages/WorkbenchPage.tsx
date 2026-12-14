@@ -644,7 +644,14 @@ export function WorkbenchPage() {
                   <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-md)" }}>
                     {result.kaya.sources.map((src) => {
                       const isExpanded = Boolean(expandedSources[src.source_id]) || activeCitation === src.n;
-                      const previewText = isExpanded || src.text.length <= 540 ? src.text : `${src.text.slice(0, 540)}…`;
+                      let previewText = src.text;
+                      if (!isExpanded && src.text.length > 540) {
+                        let cut = src.text.slice(0, 540);
+                        const lastNl = cut.lastIndexOf("\n");
+                        if (lastNl > 240) cut = cut.slice(0, lastNl);
+                        cut = cut.replace(/\n\|[\s|:-]*$/m, "");
+                        previewText = `${cut.trimEnd()}\n…`;
+                      }
                       const isActive = activeCitation === src.n;
                       return (
                         <article

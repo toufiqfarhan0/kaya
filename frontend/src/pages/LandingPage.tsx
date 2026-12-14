@@ -82,9 +82,14 @@ export function LandingPage() {
   const vecE2E = e2e.vector_rag;
   const hybE2E = e2e.filtered_hybrid_rag;
 
-  const entities = health?.graph_counts ? Number(health.graph_counts.entities) : null;
-  const relations = health?.graph_counts ? Number(health.graph_counts.relations) : null;
-  const sources = health?.graph_counts ? Number(health.graph_counts.sources) : null;
+  const safeCount = (v: unknown): number | null => {
+    if (v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const entities = safeCount(health?.graph_counts?.entities);
+  const relations = safeCount(health?.graph_counts?.relations);
+  const sources = safeCount(health?.graph_counts?.sources) ?? safeCount(health?.corpus_chunks);
 
   const pct = (v?: number) => (v != null ? `${(v * 100).toFixed(1)}%` : "—");
   const e2eAccPct = kayaE2E?.accuracy != null ? `${(kayaE2E.accuracy * 100).toFixed(1)}%` : "—";
@@ -141,7 +146,7 @@ export function LandingPage() {
         <div className="wrap">
           <div className="hero__text">
             <h1 className="t-display">
-              SEC 10-K Diligence Terminal. Every Claim Proven.
+              SEC <span style={{ whiteSpace: "nowrap" }}>10-K</span> Diligence Terminal. Every Claim Proven.
             </h1>
             <p className="lead" style={{ marginTop: "var(--space-md)" }}>
               Trace multi-year S&amp;P 100 disclosures, spot retired credit covenants, upload new
@@ -170,15 +175,15 @@ export function LandingPage() {
                 </dd>
               </div>
               <div className="readout__cell">
-                <dt>Indexed entities</dt>
+                <dt>{entities != null ? "Indexed entities" : "Indexed filings"}</dt>
                 <dd className="num">
-                  {entities != null ? entities.toLocaleString() : "—"}
+                  {entities != null ? entities.toLocaleString() : sources != null ? sources.toLocaleString() : "—"}
                 </dd>
               </div>
               <div className="readout__cell">
-                <dt>Typed relations</dt>
+                <dt>{relations != null ? "Typed relations" : "Corpus excerpts"}</dt>
                 <dd className="num">
-                  {relations != null ? relations.toLocaleString() : "—"}
+                  {relations != null ? relations.toLocaleString() : health?.corpus_chunks != null ? health.corpus_chunks.toLocaleString() : "—"}
                 </dd>
               </div>
             </dl>
