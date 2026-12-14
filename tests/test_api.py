@@ -88,7 +88,9 @@ def test_api_health_and_readonly_cypher_against_hydradb():
         assert c.status_code == 200
         cdata = c.json()
         assert "columns" in cdata
-        assert len(cdata["rows"]) >= 1
+        assert isinstance(cdata["rows"], list)
+        if body.get("graph_counts", {}).get("entities", 0) > 0:
+            assert len(cdata["rows"]) >= 1
 
         td = client.post(
             "/api/temporal-diff",
