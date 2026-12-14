@@ -114,9 +114,7 @@ export function WorkbenchPage() {
   const [examples, setExamples] = useState<ExampleQuestion[]>([]);
   const [selectedExample, setSelectedExample] = useState<ExampleQuestion | null>(null);
   const [question, setQuestion] = useState(
-    () =>
-      searchParams.get("q") ||
-      "Based on the segment disclosures and term definitions in their 2024 10-K filings, how do Intel and NVIDIA differ in the treatment of stock-based compensation expenses within their 'All Other' categories, and what does this reveal about their corporate expense allocation practices?"
+    () => searchParams.get("q") || ""
   );
   const [asOf, setAsOf] = useState<string>(() => {
     const p = searchParams.get("as_of") || "";
@@ -595,6 +593,12 @@ export function WorkbenchPage() {
                   nodes={result.kaya.nodes}
                   edges={result.kaya.edges}
                   pathSteps={result.kaya.path_steps}
+                  highlightedText={
+                    activeCitation != null
+                      ? result.kaya.sources.find((s) => s.n === activeCitation)?.text
+                      : undefined
+                  }
+                  highlightedLabel={activeCitation != null ? `Source #${activeCitation}` : undefined}
                 />
 
                 {result.kaya.path_steps.length > 0 && (

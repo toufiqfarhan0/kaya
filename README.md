@@ -1,8 +1,8 @@
 # Kaya
 
-Vector RAG finds the passage that looks right. It cannot tell you how two Form 10-K filings connect, or which credit commitment expired two years later. In multi-hop financial diligence, analysts spend hours reconciling parent-subsidiary stakes, cross-company accounting footnotes, and superseded debt terms across separate filings.
+Reading multiple 200-page SEC Form 10-K filings side by side by hand takes analysts hours. Regular AI search ("Vector RAG") grabs isolated paragraphs that *sound* alike—so it confuses peer companies that both call themselves `"the Company"`, or quotes a retired 2022 loan agreement as if it were still active today.
 
-That is why we built **Kaya**: ask a multi-hop 10-K question with an optional `as_of` date — get a cited answer backed by its **HydraDB `0.5.0` path**, **SelfGraph** entity graph, `[Filing, Page, Chunk]` excerpts, and a head-to-head comparison against Vector RAG on the exact same text and Gemini LLM.
+**Kaya** fixes that workflow for **credit risk analysts**, **M&A diligence associates**, and **fintech AI engineers**. Ask a multi-filing question (with an optional historical `as_of` date) and Kaya walks a dated **HydraDB `0.5.0`** entity graph built by **SelfGraph** to return a cited answer, its interactive proof path, retired vs active disclosures, and a head-to-head comparison against Vector RAG on the exact same text and Gemini LLM.
 
 Live local app: `http://127.0.0.1:8000/` · Workbench: `/workbench` · Benchmarks: `/benchmarks` · Explorer: `/explorer` · Docs: `/docs` · Pitch: `/pitch`.
 

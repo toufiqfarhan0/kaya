@@ -127,8 +127,10 @@ export interface CorpusResponse {
 
 export interface RetiredRelationItem {
   from_entity: string;
+  from_name?: string | null;
   relation: string;
   to_entity: string;
+  to_name?: string | null;
   event_time: string | null;
   invalidated_at: string | null;
 }

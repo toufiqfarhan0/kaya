@@ -181,15 +181,23 @@ export function MarkdownContent({ text, activeCitation, onCitationClick }: Markd
       continue;
     }
 
+    const startsNextTable = (idx: number) =>
+      isTableRow(lines[idx]) && idx + 1 < lines.length && isTableRow(lines[idx + 1]);
+
     // Regular paragraph lines grouped until blank or structural line
     const para: string[] = [];
     while (
       i < lines.length &&
       lines[i].trim() &&
-      !isTableRow(lines[i]) &&
+      !startsNextTable(i) &&
       !/^#{1,4}\s+/.test(lines[i].trim()) &&
       !/^(\*|-|\d+\.)\s+/.test(lines[i].trim())
     ) {
+      para.push(lines[i].trim());
+      i += 1;
+    }
+    if (para.length === 0) {
+      // Defensive guard so unexpected single-line tokens can never stall the parser loop
       para.push(lines[i].trim());
       i += 1;
     }

@@ -32,12 +32,12 @@ function buildDocSections(benchData: Record<string, unknown> | null): DocSection
   const hop3 = (arm: Record<string, unknown> | undefined) =>
     pct((arm?.by_hop_count as Record<string, unknown> | undefined)?.["3"]);
 
-  const retN = retK?.n ?? retV?.n ?? 208;
-  const e2eN = e2eK?.n ?? e2eV?.n ?? 45;
-  const chunksScoped = bench.corpus_chunks_scoped ?? 316;
-  const chunksIngested = bench.corpus_chunks_ingested ?? 351;
-  const chunksTotal = bench.corpus_chunks_total ?? 826;
-  const llmModel = String(bench.llm_model ?? "gemini-3.5-flash-lite");
+  const retN = retK?.n ?? retV?.n ?? "—";
+  const e2eN = e2eK?.n ?? e2eV?.n ?? "—";
+  const chunksScoped = bench.corpus_chunks_scoped ?? "—";
+  const chunksIngested = bench.corpus_chunks_ingested ?? "—";
+  const chunksTotal = bench.corpus_chunks_total ?? "—";
+  const llmModel = bench.llm_model ? String(bench.llm_model) : "—";
 
   const ciRaw = e2eK?.accuracy_ci as number[] | undefined;
   const ciStr =

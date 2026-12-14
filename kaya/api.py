@@ -537,17 +537,52 @@ async def get_portfolio(ticker: str | None = None):
             res = await asyncio.to_thread(
                 client.query,
                 "MATCH (a:Entity {ns: $ns})-[r:RELATES]->(b) WHERE r.ns = $ns AND r.is_current = false "
-                "RETURN a.sid AS from_entity, r.etype AS relation, b.sid AS to_entity, "
-                "r.event_time AS event_time, r.invalidated_at AS invalidated_at LIMIT 160",
+                "RETURN a.sid AS from_entity, a.name AS from_name, r.etype AS relation, "
+                "b.sid AS to_entity, b.name AS to_name, "
+                "r.event_time AS event_time, r.invalidated_at AS invalidated_at LIMIT 200",
                 read_only=True,
                 parameters={"ns": ns},
             )
+            _aliases = {
+                "JPM": ("JPMORGAN", "J.P. MORGAN"),
+                "GS": ("GOLDMAN SACHS",),
+                "BLK": ("BLACKROCK",),
+                "MET": ("METLIFE",),
+                "COF": ("CAPITAL ONE",),
+                "INTC": ("INTEL",),
+                "NVDA": ("NVIDIA",),
+                "TXN": ("TEXAS INSTRUMENTS",),
+                "DUK": ("DUKE ENERGY",),
+                "NEE": ("NEXTERA",),
+                "XOM": ("EXXON", "EXXONMOBIL"),
+                "CAT": ("CATERPILLAR",),
+                "GE": ("GENERAL ELECTRIC", "GE AEROSPACE", "GE VERNOVA"),
+                "RTX": ("RAYTHEON", "PRATT & WHITNEY"),
+                "CMCSA": ("COMCAST", "NBCUNIVERSAL"),
+                "BA": ("BOEING",),
+                "BAC": ("BANK OF AMERICA",),
+                "MS": ("MORGAN STANLEY",),
+                "MSFT": ("MICROSOFT",),
+                "AAPL": ("APPLE",),
+                "GOOGL": ("ALPHABET", "GOOGLE"),
+                "AMZN": ("AMAZON",),
+                "CVX": ("CHEVRON",),
+                "PG": ("PROCTER",),
+            }
             cols = res.get("columns", [])
             for row in res.get("rows", []):
                 rec = dict(zip(cols, row, strict=False))
-                hay = f"{rec.get('from_entity', '')} {rec.get('to_entity', '')}".upper()
+                hay = " ".join(
+                    str(rec.get(k) or "")
+                    for k in ("from_entity", "from_name", "to_entity", "to_name")
+                ).upper()
                 for t in by_ticker:
-                    if t in hay and len(retired_by_ticker[t]) < 12:
+                    if len(retired_by_ticker[t]) >= 12:
+                        continue
+                    matched = bool(re.search(rf"(?<![A-Z0-9]){re.escape(t)}(?![A-Z0-9])", hay))
+                    if not matched:
+                        matched = any(alias in hay for alias in _aliases.get(t, ()))
+                    if matched:
                         retired_by_ticker[t].append(rec)
         except Exception as exc:  # noqa: BLE001
             logging.getLogger(__name__).debug("Portfolio retired relation query skipped: %s", exc)
@@ -780,5 +815,9 @@ if FRONTEND_DIST.exists():
     async def spa_fallback(full_path: str):
         candidate = FRONTEND_DIST / full_path
         if full_path and candidate.exists() and candidate.is_file():
-            return FileResponse(candidate)
-        return FileResponse(FRONTEND_DIST / "index.html")
+            headers = {"Cache-Control": "no-cache, must-revalidate"} if candidate.name == "index.html" else None
+            return FileResponse(candidate, headers=headers)
+        return FileResponse(
+            FRONTEND_DIST / "index.html",
+            headers={"Cache-Control": "no-cache, must-revalidate"},
+        )

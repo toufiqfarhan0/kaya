@@ -95,7 +95,15 @@ function projectPoint(
   };
 }
 
-export function HeroPointCloud({ crossYearKaya = "—" }: { crossYearKaya?: string }) {
+export function HeroPointCloud({
+  crossYearKaya = "—",
+  chainTitle = "Multi-hop 10-K chain",
+  chainDetail = "Loading graph hops…",
+}: {
+  crossYearKaya?: string;
+  chainTitle?: string;
+  chainDetail?: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const foundCalloutRef = useRef<HTMLDivElement | null>(null);
   const temporalCalloutRef = useRef<HTMLDivElement | null>(null);
@@ -220,8 +228,8 @@ export function HeroPointCloud({ crossYearKaya = "—" }: { crossYearKaya?: stri
           <span className="callout__dot" />
           <span className="callout__stem" />
           <div className="callout__note">
-            <span>INTC / NVDA 3-hop chain</span>
-            <span className="callout__val">3 verified 10-K excerpts</span>
+            <span>{chainTitle}</span>
+            <span className="callout__val">{chainDetail}</span>
           </div>
         </div>
         <div ref={temporalCalloutRef} className="callout">
@@ -327,7 +335,15 @@ export function LayersPointCloud({ layers }: { layers: LayerState }) {
   return <canvas ref={canvasRef} className="layers__canvas" aria-label="Interactive 10-K graph layer point cloud" />;
 }
 
-export function TemporalCutStage() {
+export function TemporalCutStage({
+  archivedLabel = "Retired FY2022 disclosure",
+  bridgeLabel = "Cross-year entity bridge",
+  activeLabel = "FY2024 active filing",
+}: {
+  archivedLabel?: string;
+  bridgeLabel?: string;
+  activeLabel?: string;
+} = {}) {
   const [sliceVal, setSliceVal] = useState(2023.5);
   const sectionCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const planCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -434,16 +450,16 @@ export function TemporalCutStage() {
         <div className="cut__marks">
           {showOldLoanPin && (
             <div className="cut-mark" style={{ left: "18%", top: "48%" }}>
-              <span className="num">Bridge Loan 2022 · $10.5B</span>
+              <span className="num">{archivedLabel}</span>
             </div>
           )}
           {showBridgePin && (
             <div className="cut-mark cut-mark--found" style={{ left: "54%", top: "28%" }}>
-              <span className="num">Imperial Oil 25% -&gt; Syncrude JV</span>
+              <span className="num">{bridgeLabel}</span>
             </div>
           )}
           <div className="cut-mark" style={{ left: "66%", top: "66%" }}>
-            <span className="num">Revolver 2024 · ACTIVE</span>
+            <span className="num">{activeLabel}</span>
           </div>
         </div>
       </div>

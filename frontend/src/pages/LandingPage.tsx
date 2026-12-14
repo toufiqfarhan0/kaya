@@ -1,6 +1,13 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { fetchBenchmarks, fetchHealth, HealthResponse } from "../api";
+import {
+  fetchBenchmarks,
+  fetchExamples,
+  fetchHealth,
+  fetchPortfolio,
+  HealthResponse,
+  PortfolioResponse,
+} from "../api";
 import {
   CompareSplitStage,
   HeroPointCloud,
@@ -35,38 +42,32 @@ interface ShowcaseWin {
   gold_sources?: string[];
 }
 
-const FALLBACK_SHOWCASE: ShowcaseWin = {
-  question_id: 3,
-  question:
-    "Based on the segment disclosures and term definitions in their 2024 10-K filings, how do Intel and NVIDIA differ in the treatment of stock-based compensation expenses within their 'All Other' categories, and what does this reveal about their corporate expense allocation practices?",
-  hop_count: 3,
-  document_relationship: "inter_document_cross_company",
-  gold_sources: [
-    "INTC_10k_2024.pdf#page_70#chunk_1",
-    "INTC_10k_2024.pdf#page_71#chunk_1",
-    "NVDA_10k_2024.pdf#page_78#chunk_1",
-  ],
-};
-
 export function LandingPage() {
   const navigate = useNavigate();
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [bench, setBench] = useState<Record<string, unknown> | null>(null);
+  const [portfolio, setPortfolio] = useState<PortfolioResponse | null>(null);
   const [layers, setLayers] = useState({
     issuers: true,
     segments: true,
     risks: true,
     found: true,
   });
-  const [quickQuestion, setQuickQuestion] = useState(
-    "Based on the segment disclosures and term definitions in their 2024 10-K filings, how do Intel and NVIDIA differ in the treatment of stock-based compensation expenses within their 'All Other' categories, and what does this reveal about their corporate expense allocation practices?"
-  );
+  const [quickQuestion, setQuickQuestion] = useState("");
   const [quickAsOf, setQuickAsOf] = useState("");
   const [quickMode, setQuickMode] = useState<"compare" | "kaya">("compare");
 
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => setHealth(null));
     fetchBenchmarks().then(setBench).catch(() => setBench(null));
+    fetchPortfolio().then(setPortfolio).catch(() => setPortfolio(null));
+    fetchExamples(1)
+      .then((d) => {
+        if (d.examples?.[0]?.question) {
+          setQuickQuestion((prev) => prev || d.examples[0].question);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const payload = (bench?.benchmark ?? bench) as Record<string, unknown> | undefined;
@@ -121,7 +122,26 @@ export function LandingPage() {
       : "—";
   const e2eN = kayaE2E?.n ?? vecE2E?.n ?? "—";
 
-  const featuredCase = showcaseWins[0] ?? FALLBACK_SHOWCASE;
+  const featuredCase = showcaseWins[0] ?? null;
+  const retiredHost = portfolio?.issuers?.find(
+    (iss) => iss.retired_disclosures && iss.retired_disclosures.length > 0
+  );
+  const sampleRetired = retiredHost?.retired_disclosures?.[0];
+  const heroChainTitle = featuredCase
+    ? `Q#${String(featuredCase.question_id ?? "—")} · ${String(featuredCase.hop_count ?? "—")}-hop`
+    : "Multi-hop 10-K chain";
+  const heroChainDetail = featuredCase
+    ? `${featuredCase.gold_sources?.length ?? 0} verified 10-K excerpts`
+    : "Loading benchmark proof…";
+  const cutArchivedLabel = sampleRetired
+    ? `${retiredHost?.ticker ?? ""} retired · ${sampleRetired.to_name || sampleRetired.to_entity}`.slice(0, 34)
+    : "Loading retired terms…";
+  const cutBridgeLabel = sampleRetired
+    ? `${sampleRetired.from_name || sampleRetired.from_entity} -> ${sampleRetired.relation}`.slice(0, 34)
+    : "Synchronizing SelfGraph…";
+  const cutActiveLabel = portfolio
+    ? `${portfolio.total_issuers} issuers · ACTIVE`
+    : "Loading active state…";
 
   const handleQuickLaunch = (e: FormEvent) => {
     e.preventDefault();
@@ -141,7 +161,11 @@ export function LandingPage() {
     <div className="vantage-main">
       {/* 1. Stage Hero with sweeping 10-K point cloud & projected callouts */}
       <section className="hero">
-        <HeroPointCloud crossYearKaya={crossYearKaya} />
+        <HeroPointCloud
+          crossYearKaya={crossYearKaya}
+          chainTitle={heroChainTitle}
+          chainDetail={heroChainDetail}
+        />
 
         <div className="wrap">
           <div className="hero__text">
@@ -149,8 +173,10 @@ export function LandingPage() {
               SEC <span style={{ whiteSpace: "nowrap" }}>10-K</span> Diligence Terminal. Every Claim Proven.
             </h1>
             <p className="lead" style={{ marginTop: "var(--space-md)" }}>
-              Trace multi-year S&amp;P 100 disclosures, spot retired credit covenants, upload new
-              filings live, and export citation-backed IC audit memos powered by HydraDB + SelfGraph.
+              Cross-checking 200-page SEC 10-Ks by hand takes hours, and standard vector AI mixes
+              up peer companies or quotes expired loans as active. Built for credit analysts,
+              M&amp;A teams, and fintech engineers, Kaya connects filings inside a dated HydraDB
+              graph so every answer proves its path and exact page sources.
             </p>
             <div className="hero__actions">
               <Link to="/workbench" className="btn">
@@ -352,7 +378,11 @@ export function LandingPage() {
             </p>
           </div>
 
-          <TemporalCutStage />
+          <TemporalCutStage
+            archivedLabel={cutArchivedLabel}
+            bridgeLabel={cutBridgeLabel}
+            activeLabel={cutActiveLabel}
+          />
         </div>
       </section>
 
@@ -391,9 +421,9 @@ export function LandingPage() {
             <div>
               <h2 className="t-h2">Reproducible <code>make eval</code> ledger</h2>
               <p className="lead" style={{ marginTop: "var(--space-xs)" }}>
-                Same {sources != null ? sources : (health?.corpus_chunks ?? "indexed")} 10-K chunks, same{" "}
-                <code>BAAI/bge-small-en-v1.5</code> embedder, same{" "}
-                <code>gemini-3.5-flash-lite</code> generator.
+                Same {sources != null ? sources : (health?.corpus_chunks ?? "—")} 10-K chunks, same{" "}
+                <code>{health?.embed_model ?? "—"}</code> embedder, same{" "}
+                <code>{String((payload?.llm_model as string | undefined) ?? health?.llm_model ?? "—")}</code> generator.
               </p>
             </div>
             <Link to="/benchmarks" className="btn btn--line btn--sm">
@@ -475,10 +505,10 @@ export function LandingPage() {
       <section id="workflows">
         <div className="wrap">
           <div>
-            <h2 className="t-h2">Three 10-K workflows where vector search breaks.</h2>
+            <h2 className="t-h2">Who uses Kaya &amp; which daily workflow it fixes.</h2>
             <p className="lead" style={{ marginTop: "var(--space-sm)" }}>
-              Why credit risk analysts, M&amp;A diligence associates, and agentic research tools
-              need dated entity paths instead of top-K similarity chunks.
+              Plain-English answers with verified graph paths and source citations replace slow
+              manual PDF redlining across credit risk, M&amp;A diligence, and internal AI copilots.
             </p>
           </div>
 
@@ -486,12 +516,12 @@ export function LandingPage() {
             <div className="plan">
               <div>
                 <div className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)" }}>
-                  01 · CREDIT &amp; COVENANT TRACKING
+                  01 · CREDIT RISK &amp; LEVERAGE ANALYSTS
                 </div>
                 <h3 className="plan__title">Retired vs active obligations</h3>
                 <p className="plan__desc">
-                  Amendments in 2024 retire bridge loans and guarantees disclosed in 2022. Flat
-                  vector indexes score both paragraphs near identically.
+                  Replaces manual redlining across multi-year Item 7/Note 9 credit footnotes. Flat
+                  vector search retrieves repealed bridge loans alongside active revolvers.
                 </p>
                 <ul className="plan__list">
                   <li><span>{crossYearKaya} cross-year recall vs {crossYearVec} Vector RAG</span></li>
@@ -507,12 +537,12 @@ export function LandingPage() {
             <div className="plan plan--lead ticks">
               <div>
                 <div className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-accent)" }}>
-                  02 · M&amp;A &amp; PEER BENCHMARKING
+                  02 · BUY-SIDE &amp; M&amp;A DILIGENCE TEAMS
                 </div>
                 <h3 className="plan__title">Cross-company accounting links</h3>
                 <p className="plan__desc">
-                  Comparing segment allocations or joint ventures across two issuers requires hopping
-                  through shared line items without collapsing company nodes.
+                  Replaces hours of side-by-side peer 10-K spreadsheet reconciliation when comparing
+                  segment allocations, stock comp, or joint ventures across issuers.
                 </p>
                 <ul className="plan__list">
                   <li><span>{crossCoKaya} cross-company recall vs {crossCoHyb} Hybrid</span></li>
@@ -528,12 +558,12 @@ export function LandingPage() {
             <div className="plan">
               <div>
                 <div className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)" }}>
-                  03 · LIVE FILINGS &amp; AGENT MCP
+                  03 · QUANT &amp; FINTECH AI ENGINEERS
                 </div>
-                <h3 className="plan__title">Verified paths for AI analysts</h3>
+                <h3 className="plan__title">Audited paths for internal copilots</h3>
                 <p className="plan__desc">
-                  Upload new PDF/text filings live into HydraDB or connect internal copilots over
-                  FastMCP with strict read-only query validation.
+                  Replaces ungrounded RAG endpoints in internal analyst workflows: ingest new PDF
+                  filings live into HydraDB or connect agents over read-only FastMCP.
                 </p>
                 <ul className="plan__list">
                   <li><span>Every claim links to [Filing, Page, Chunk] IDs</span></li>
@@ -595,21 +625,24 @@ export function LandingPage() {
         <div className="wrap two-col">
           <div className="v-card ticks">
             <div className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-accent)" }}>
-              VERIFIED RETRIEVAL WIN · Q#{String(featuredCase.question_id ?? 3)}
+              {featuredCase
+                ? `VERIFIED RETRIEVAL WIN · Q#${String(featuredCase.question_id ?? "—")}`
+                : "VERIFIED RETRIEVAL WIN"}
             </div>
             <h3 style={{ marginTop: "var(--space-xs)" }}>
-              {String(featuredCase.hop_count ?? 3)}-hop{" "}
-              {String(featuredCase.document_relationship ?? "inter_document_cross_company").replace(/_/g, " ")}
+              {featuredCase
+                ? `${String(featuredCase.hop_count ?? "—")}-hop ${String(featuredCase.document_relationship ?? "").replace(/_/g, " ")}`
+                : "Loading live benchmark case…"}
             </h3>
             <p style={{ marginTop: "var(--space-md)", fontSize: "var(--text-sm)", color: "var(--color-ink-2)" }}>
-              {featuredCase.question}
+              {featuredCase?.question ?? "Fetching multi-hop 10-K benchmark evaluation payload from /api/benchmarks…"}
             </p>
             <div style={{ marginTop: "var(--space-lg)", borderTop: "1px solid var(--color-rule)", paddingTop: "var(--space-md)" }}>
               <div className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)", marginBottom: "var(--space-xs)" }}>
                 REQUIRED GOLD CITATIONS
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-xs)" }}>
-                {(featuredCase.gold_sources ?? []).map((src) => (
+                {(featuredCase?.gold_sources ?? []).map((src) => (
                   <span key={src} className="tag tag--found mono">
                     {src}
                   </span>
@@ -681,6 +714,7 @@ make eval   # rerun Vector vs Hybrid vs Kaya evals`}
               <textarea
                 id="quick-q"
                 className="v-textarea"
+                placeholder="Loading sample filing question from benchmark cohort…"
                 value={quickQuestion}
                 onChange={(e) => setQuickQuestion(e.target.value)}
               />

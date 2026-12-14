@@ -108,8 +108,8 @@ export function PitchPage() {
   const kayaE2E = pct(e2e.kaya_graph?.accuracy);
   const kayaCost =
     e2e.kaya_graph?.mean_cost_usd != null ? `$${e2e.kaya_graph.mean_cost_usd.toFixed(5)}/q` : "—";
-  const scopedN = retrieval.kaya_graph?.n ?? 208;
-  const scopedChunks = (payload?.corpus_chunks_scoped as number | undefined) ?? 316;
+  const scopedN = retrieval.kaya_graph?.n ?? "—";
+  const scopedChunks = (payload?.corpus_chunks_scoped as number | undefined) ?? "—";
 
   const go = useCallback((n: number) => {
     setI(Math.max(0, Math.min(SLIDES - 1, n)));
@@ -187,8 +187,8 @@ export function PitchPage() {
         {i === 2 && (
           <section className="deck-slide">
             <p className="deck-cta">
-              Financial analysts do not trust an answer unless it shows how two filings connect
-              and which clause expired last year.
+              Credit analysts, M&amp;A associates, and research teams cannot sign off on a deal memo
+              until they see how two filings connect and which old debt facility already expired.
             </p>
           </section>
         )}

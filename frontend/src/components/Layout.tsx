@@ -124,7 +124,9 @@ export function Layout() {
               Kaya · SEC 10-K Temporal Graph Intelligence · Powered by HydraDB 0.5.0 &amp; SelfGraph ·{" "}
               {health?.hydradb_ready && entities != null && relations != null
                 ? `${entities.toLocaleString()} entities, ${relations.toLocaleString()} relations, ${sources ?? health.corpus_chunks} / ${health.corpus_chunks} sections indexed`
-                : `${health?.corpus_chunks ?? 826} filing sections indexed`}
+                : health?.corpus_chunks != null
+                  ? `${health.corpus_chunks.toLocaleString()} filing sections indexed`
+                  : "Connecting to HydraDB store…"}
             </span>
             <div className="foot__links">
               <Link to="/workbench">Terminal</Link>

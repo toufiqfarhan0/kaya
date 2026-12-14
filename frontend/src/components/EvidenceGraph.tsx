@@ -6,6 +6,8 @@ interface Props {
   nodes: GraphNode[];
   edges: GraphEdge[];
   pathSteps?: PathStep[];
+  highlightedText?: string;
+  highlightedLabel?: string;
 }
 
 interface RectBox {
@@ -30,7 +32,13 @@ function quadPoint(p0: number, p1: number, p2: number, t: number): number {
   return u * u * p0 + 2 * u * t * p1 + t * t * p2;
 }
 
-export function EvidenceGraph({ nodes, edges, pathSteps = [] }: Props) {
+export function EvidenceGraph({
+  nodes,
+  edges,
+  pathSteps = [],
+  highlightedText,
+  highlightedLabel,
+}: Props) {
   const reduced = useReducedMotion();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedEdgeIdx, setSelectedEdgeIdx] = useState<number | null>(null);
@@ -188,6 +196,19 @@ export function EvidenceGraph({ nodes, edges, pathSteps = [] }: Props) {
     return { visibleNodes, visibleEdges, routedEdges, pos, w, h };
   }, [nodes, edges, pathSteps]);
 
+  const citationMatchedIds = useMemo(() => {
+    const out = new Set<string>();
+    if (!highlightedText) return out;
+    const hay = highlightedText.toLowerCase();
+    for (const n of layout.visibleNodes) {
+      const terms = [n.name, ...(n.aliases || [])].filter((t) => t && t.trim().length >= 3);
+      if (terms.some((t) => hay.includes(t.trim().toLowerCase()))) {
+        out.add(n.id);
+      }
+    }
+    return out;
+  }, [highlightedText, layout.visibleNodes]);
+
   const activeNodeId = hoveredId ?? selectedId ?? layout.visibleNodes[0]?.id ?? null;
   const selectedNode = layout.visibleNodes.find((n) => n.id === (selectedId ?? layout.visibleNodes[0]?.id)) ?? null;
 
@@ -214,6 +235,11 @@ export function EvidenceGraph({ nodes, edges, pathSteps = [] }: Props) {
         <span className="tag tag--found">Current Disclosure</span>
         <span className="tag tag--retired">Superseded / Retired</span>
         <span className="tag">Click node or edge label to inspect</span>
+        {highlightedLabel && citationMatchedIds.size > 0 && (
+          <span className="tag tag--found mono">
+            {highlightedLabel}: {citationMatchedIds.size} matched nodes
+          </span>
+        )}
         {edges.length > layout.visibleEdges.length && (
           <span className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)" }}>
             Showing {layout.visibleEdges.length} of {edges.length} edges
@@ -237,7 +263,12 @@ export function EvidenceGraph({ nodes, edges, pathSteps = [] }: Props) {
         </defs>
 
         {layout.routedEdges.map(({ edge, idx, pathD }) => {
-          const isIncident = activeNodeId ? edge.from === activeNodeId || edge.to === activeNodeId : true;
+          const hasCiteMatch = citationMatchedIds.size > 0;
+          const isIncident = hasCiteMatch
+            ? citationMatchedIds.has(edge.from) || citationMatchedIds.has(edge.to)
+            : activeNodeId
+              ? edge.from === activeNodeId || edge.to === activeNodeId
+              : true;
           const stroke = edge.is_current ? "var(--color-accent)" : "var(--color-error)";
           return (
             <g key={edge.id || idx} opacity={isIncident ? 0.96 : 0.25}>
@@ -282,7 +313,7 @@ export function EvidenceGraph({ nodes, edges, pathSteps = [] }: Props) {
         {layout.visibleNodes.map((node, idx) => {
           const p = layout.pos.get(node.id);
           if (!p) return null;
-          const active = selectedNode?.id === node.id;
+          const active = selectedNode?.id === node.id || citationMatchedIds.has(node.id);
           const hovered = hoveredId === node.id;
           const isCompany = node.type === "ORG" || node.type === "COMP";
           const fill = active
