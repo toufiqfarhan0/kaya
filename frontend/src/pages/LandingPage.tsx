@@ -58,7 +58,26 @@ export function LandingPage() {
   const [quickMode, setQuickMode] = useState<"compare" | "kaya">("compare");
 
   useEffect(() => {
-    fetchHealth().then(setHealth).catch(() => setHealth(null));
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
+
+    const loadHealth = () => {
+      fetchHealth()
+        .then((h) => {
+          if (!active) return;
+          setHealth(h);
+          if ((h.graph_counts?.entities == null || !h.hydradb_ready) && attempts < 10) {
+            attempts += 1;
+            timer = setTimeout(loadHealth, 3000);
+          }
+        })
+        .catch(() => {
+          if (active) setHealth(null);
+        });
+    };
+
+    loadHealth();
     fetchBenchmarks().then(setBench).catch(() => setBench(null));
     fetchPortfolio().then(setPortfolio).catch(() => setPortfolio(null));
     fetchExamples(1)
@@ -68,6 +87,11 @@ export function LandingPage() {
         }
       })
       .catch(() => {});
+
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   const payload = (bench?.benchmark ?? bench) as Record<string, unknown> | undefined;
@@ -201,21 +225,15 @@ export function LandingPage() {
                 </dd>
               </div>
               <div className="readout__cell">
-                <dt>{entities != null ? "Indexed entities" : sources != null ? "Indexed filings" : "Benchmark QAs"}</dt>
+                <dt>Indexed entities</dt>
                 <dd className="num">
-                  {entities != null
-                    ? entities.toLocaleString()
-                    : sources != null
-                      ? sources.toLocaleString()
-                      : health?.benchmark_questions != null
-                        ? health.benchmark_questions.toLocaleString()
-                        : "—"}
+                  {entities != null ? entities.toLocaleString() : "—"}
                 </dd>
               </div>
               <div className="readout__cell">
-                <dt>{relations != null ? "Typed relations" : "Corpus excerpts"}</dt>
+                <dt>Typed relations</dt>
                 <dd className="num">
-                  {relations != null ? relations.toLocaleString() : health?.corpus_chunks != null ? health.corpus_chunks.toLocaleString() : "—"}
+                  {relations != null ? relations.toLocaleString() : "—"}
                 </dd>
               </div>
             </dl>

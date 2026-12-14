@@ -16,21 +16,31 @@ export function Layout() {
 
   useEffect(() => {
     let active = true;
-    fetchHealth()
-      .then((h) => {
-        if (active) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
+
+    const load = () => {
+      fetchHealth()
+        .then((h) => {
+          if (!active) return;
           setHealth(h);
           setHealthFailed(!h.hydradb_ready);
-        }
-      })
-      .catch(() => {
-        if (active) {
+          if ((h.graph_counts?.entities == null || !h.hydradb_ready) && attempts < 10) {
+            attempts += 1;
+            timer = setTimeout(load, 3000);
+          }
+        })
+        .catch(() => {
+          if (!active) return;
           setHealth(null);
           setHealthFailed(true);
-        }
-      });
+        });
+    };
+
+    load();
     return () => {
       active = false;
+      if (timer) clearTimeout(timer);
     };
   }, []);
 
@@ -101,7 +111,7 @@ export function Layout() {
               {health?.hydradb_ready
                 ? entities != null
                   ? `${entities.toLocaleString()} entities live`
-                  : `${health.corpus_chunks.toLocaleString()} sections live`
+                  : "HydraDB connected…"
                 : healthFailed
                   ? "Graph offline"
                   : "Connecting…"}

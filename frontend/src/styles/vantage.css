@@ -1557,6 +1557,18 @@ code {
   transform: scale(1.15);
 }
 
+@media (max-width: 640px) {
+  .deck-foot {
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+  .deck-dots {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 @keyframes vantage-rise {
   from { opacity: 0.92; transform: translateY(8px); }
 }

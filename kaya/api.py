@@ -80,38 +80,36 @@ async def _refresh_health_cache() -> None:
         hydradb_ok = await asyncio.to_thread(http_client.ready)
         state.cached_ready = hydradb_ok
         if hydradb_ok:
+            ns = get_settings().namespace
             try:
-                if os.getenv("KAYA_LOW_MEMORY") == "1":
-                    ns = get_settings().namespace
-                    probe = await asyncio.to_thread(
-                        http_client.query,
-                        "MATCH (n:Entity {ns: $ns}) RETURN n.sid AS sid LIMIT 1",
-                        read_only=True,
-                        parameters={"ns": ns},
-                    )
-                    state.cached_counts = {"namespace": ns, "sample_rows": len(probe.get("rows", []))}
-                else:
-                    from selfgraph import _maintenance, _ops
-
-                    engine = await _get_graph_engine()
-                    src_cnt = len(engine._sv_to_sid)
-                    if src_cnt and not state.cached_counts:
-                        state.cached_counts = {"sources": src_cnt}
-                    reader = await engine._graph._reader()
-                    at = await _ops.read_at(reader, engine._graph.namespace)
-                    ents = await asyncio.wait_for(
-                        _maintenance.scan_entities(reader, engine._graph.namespace),
-                        timeout=180.0,
-                    )
-                    rels = await asyncio.wait_for(
-                        _maintenance.scan_relations(reader, engine._graph.namespace, at),
-                        timeout=180.0,
-                    )
-                    state.cached_counts = {
-                        "entities": len(ents),
-                        "relations": len(rels),
-                        "sources": src_cnt,
-                    }
+                # Lightweight parallel HTTP OpenCypher counts (~5-13s total, safe in low-memory and full modes)
+                ent_q = asyncio.to_thread(
+                    http_client.query,
+                    "MATCH (n:Entity {ns: $ns}) RETURN count(*) AS cnt",
+                    read_only=True,
+                    parameters={"ns": ns},
+                )
+                rel_q = asyncio.to_thread(
+                    http_client.query,
+                    "MATCH (:Entity {ns: $ns})-[r:RELATES]->() WHERE r.ns = $ns RETURN count(*) AS cnt",
+                    read_only=True,
+                    parameters={"ns": ns},
+                )
+                sv_q = asyncio.to_thread(
+                    http_client.query,
+                    "MATCH (sv:SourceVersion {ns: $ns}) RETURN sv.source_id AS sid LIMIT 5000",
+                    read_only=True,
+                    parameters={"ns": ns},
+                )
+                ent_res, rel_res, sv_res = await asyncio.gather(ent_q, rel_q, sv_q)
+                ent_cnt = int((ent_res.get("rows") or [[0]])[0][0] or 0)
+                rel_cnt = int((rel_res.get("rows") or [[0]])[0][0] or 0)
+                sids = {row[0] for row in (sv_res.get("rows") or []) if row and row[0]}
+                state.cached_counts = {
+                    "entities": ent_cnt,
+                    "relations": rel_cnt,
+                    "sources": len(sids) or (len(state.graph_engine._sv_to_sid) if state.graph_engine is not None else 0),
+                }
             except Exception as exc:  # noqa: BLE001
                 logging.getLogger(__name__).warning("Health refresh failed: %s", exc)
                 if state.graph_engine is not None and not state.cached_counts:

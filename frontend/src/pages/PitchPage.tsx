@@ -18,8 +18,8 @@ const SLIDES = 9;
 const FLOW_STEPS = [
   {
     n: "01",
-    title: "SEC 10-K Text",
-    body: "157 S&P 100 filings across FY2022–FY2024.",
+    title: "You",
+    body: "Ask a peer or multi-year 10-K question, or upload a new PDF.",
     highlight: false,
     out: false,
   },
@@ -33,35 +33,35 @@ const FLOW_STEPS = [
   {
     n: "03",
     title: "HydraDB 0.5.0",
-    body: "Exact IDs, BGE embeddings, supersede history.",
+    body: "Exact IDs, BGE vectors, and superseded fact history.",
     highlight: true,
     out: false,
   },
   {
     n: "04",
-    title: "Answerable Gate",
-    body: "Checks missing terms upfront before synthesis.",
+    title: "Answer Gate",
+    body: "Checks missing terms upfront instead of guessing.",
     highlight: false,
     out: false,
   },
   {
     n: "05",
-    title: "Dual-Seed PPR",
-    body: "Walks semantic embeddings + synonym paths.",
+    title: "Graph Walk",
+    body: "Traces connected hops at today's state or any as_of date.",
     highlight: true,
     out: false,
   },
   {
     n: "06",
-    title: "Gemini Flash-Lite",
-    body: "Synthesizes strictly from cited 10-K excerpts.",
+    title: "Gemini LLM",
+    body: "Reads only the 6 cited 10-K chunks (4,000-token parity).",
     highlight: false,
     out: false,
   },
   {
     n: "07",
     title: "Cited Proof",
-    body: "Answer, SVG path, and [Filing, Page, Chunk] sources.",
+    body: "Answer, interactive graph, and [Filing, Page, Chunk] IDs.",
     highlight: false,
     out: true,
   },
@@ -146,10 +146,10 @@ export function PitchPage() {
       <div className="deck-stage" key={i}>
         {i === 0 && (
           <section className="deck-slide">
-            <p className="deck-display-word">Kaya</p>
-            <p className="deck-lead">Temporal SEC 10-K graph built on HydraDB + SelfGraph.</p>
+            <p className="deck-display-word">Two 10-Ks.</p>
+            <p className="deck-lead">One filing from 2022. One from 2024.</p>
             <p className="deck-quiet">
-              {scopedChunks} 10-K chunks across 15 issuers (5 sectors) · {scopedN} FinReflectKG-MultiHopQA test questions · Verified by{" "}
+              {scopedChunks} 10-K sections across 15 S&amp;P 100 companies · {scopedN} multi-hop test questions · Verified by{" "}
               <code className="mono">make eval</code>.
             </p>
           </section>
@@ -160,24 +160,22 @@ export function PitchPage() {
             <div className="deck-split">
               <article className="deck-half v-card">
                 <p className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)" }}>
-                  VECTOR RAG BASELINE
+                  MANUAL DILIGENCE · HOURS OF CTRL+F
                 </p>
-                <h2>Passages that look similar.</h2>
+                <h2>You open five 200-page PDFs.</h2>
                 <p>
-                  Flat chunk indexes retrieve isolated paragraphs with boilerplate phrases like
-                  &ldquo;the Company&rdquo;, scoring {vecCrossYr} cross-year recall and blending expired
-                  2022 credit facilities with 2024 terms.
+                  Credit analysts and M&amp;A associates spend hours cross-checking debt footnotes
+                  and segment tables by hand so they don&apos;t miss a later amendment.
                 </p>
               </article>
               <article className="deck-half v-card ticks">
-                <p className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-accent)" }}>
-                  KAYA ON HYDRADB
+                <p className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-error)" }}>
+                  REGULAR AI (VECTOR RAG) · LOOKS SIMILAR, BREAKS HOPS
                 </p>
-                <h2>Paths you can verify.</h2>
+                <h2>It grabs one isolated paragraph.</h2>
                 <p>
-                  SelfGraph extracts typed dated relations into HydraDB 0.5.0 with{" "}
-                  <code>contradiction="supersede"</code>, lifting cross-year recall to {kayaCrossYr}{" "}
-                  and E2E accuracy to {kayaE2E} (vs {vecE2E} Vector).
+                  Standard chunk search matches boilerplate like &ldquo;the Company&rdquo;, mixes up
+                  peer issuers, and quotes expired 2022 loans ({vecCrossYr} cross-year recall).
                 </p>
               </article>
             </div>
@@ -187,42 +185,42 @@ export function PitchPage() {
         {i === 2 && (
           <section className="deck-slide">
             <p className="deck-cta">
-              Credit analysts, M&amp;A associates, and research teams cannot sign off on a deal memo
-              until they see how two filings connect and which old debt facility already expired.
+              Credit analysts, M&amp;A teams, and equity researchers cannot sign off on a deal memo
+              until it shows how filings connect and which old obligation already expired.
             </p>
           </section>
         )}
 
         {i === 3 && (
           <section className="deck-slide">
-            <p className="deck-lead">Built from the rule book</p>
+            <p className="deck-lead">That&apos;s why we built</p>
             <div className="deck-mark">
               <ConstellationStars />
-              <h1 className="deck-display-word">HydraDB + SelfGraph</h1>
+              <h1 className="deck-display-word">Kaya</h1>
             </div>
             <p className="deck-quiet">
-              HydraDB 0.5.0 is the versioned graph DB.
+              HydraDB 0.5.0 stores the dated company graph.
               <br />
-              SelfGraph extracts entities chronologically with exact IDs and BGE node embeddings.
+              SelfGraph turns every SEC 10-K into traceable facts &amp; page citations.
             </p>
           </section>
         )}
 
         {i === 4 && (
           <section className="deck-slide">
-            <p className="deck-kicker mono">ONE PIPELINE</p>
-            <h2 className="deck-title">Give a multi-hop 10-K question. Get proof.</h2>
+            <p className="deck-kicker mono">ONE QUESTION</p>
+            <h2 className="deck-title">Ask this. Get proof.</h2>
             <div className="deck-giveget">
               <ul className="deck-pills">
-                <li>Analyst question</li>
+                <li>Multi-filing question</li>
                 <li>Optional as_of fiscal date</li>
-                <li>Dual-seed PPR graph walk</li>
-                <li>Same Gemini 3.5 Flash-Lite LLM</li>
+                <li>Live PDF / text upload</li>
+                <li>Same Gemini LLM</li>
               </ul>
               <FlowConnector />
               <div className="deck-box v-card ticks">
-                <strong>Cited Answer + SVG Path</strong>
-                <span>Verified [Filing, Page, Chunk] excerpts &amp; OpenCypher</span>
+                <strong>Cited Answer + Graph</strong>
+                <span>Verified tables, proof path &amp; [Filing, Page, Chunk]</span>
               </div>
             </div>
           </section>
@@ -231,7 +229,7 @@ export function PitchPage() {
         {i === 5 && (
           <section className="deck-slide deck-slide-wide">
             <p className="deck-kicker mono">HOW IT WORKS</p>
-            <h2 className="deck-title">Raw 10-K to cited answer in seven beats.</h2>
+            <h2 className="deck-title">Raw 10-K to cited proof in seven beats.</h2>
             <ol className="wf">
               {FLOW_STEPS.map((step, idx) => (
                 <li key={step.n}>
@@ -364,21 +362,21 @@ export function PitchPage() {
 
         {i === 8 && (
           <section className="deck-slide">
-            <p className="deck-display-word">Show the path.</p>
+            <p className="deck-display-word">Thank you</p>
             <blockquote className="deck-quote">
               Don&apos;t guess from flat vector chunks.
               <br />
-              Verify every hop in HydraDB.
+              Prove every filing hop in HydraDB.
             </blockquote>
             <div style={{ display: "flex", gap: "var(--space-sm)", flexWrap: "wrap", justifyContent: "center" }}>
               <Link to="/workbench" className="btn">
-                Try live workbench
+                Ask live
               </Link>
               <Link to="/benchmarks" className="btn btn--line">
-                Inspect evals
+                Benchmarks
               </Link>
               <Link to="/explorer" className="btn btn--line">
-                Run Cypher
+                Filings &amp; Cypher
               </Link>
             </div>
           </section>
