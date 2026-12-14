@@ -22,6 +22,8 @@ export function BenchmarksPage() {
 
   const bench = data?.benchmark as Record<string, unknown> | undefined;
   const baselines = data?.baselines as Record<string, unknown> | undefined;
+  const load = data?.load as Record<string, unknown> | undefined;
+  const loadRows = (load?.results ?? []) as Array<Record<string, unknown>>;
   const retrieval = (bench?.retrieval ?? baselines) as Record<string, Record<string, unknown>> | undefined;
   const e2e = (bench?.end_to_end ?? {}) as Record<string, Record<string, unknown>>;
   const wins = (bench?.showcase_wins ?? []) as Array<Record<string, unknown>>;
@@ -183,13 +185,16 @@ export function BenchmarksPage() {
                 ].map(([key, label]) => {
                   const row = e2e[key];
                   if (!row) return null;
-                  const ci = (row.accuracy_ci as number[]) ?? [0, 0];
+                  const rawCi = row.accuracy_ci;
+                  const ci = Array.isArray(rawCi) && rawCi.length >= 2 ? (rawCi as number[]) : null;
                   return (
                     <tr key={key}>
                       <td><strong>{label}</strong></td>
                       <td className="num mono">{String(row.n)}</td>
                       <td className="num mono">{((Number(row.accuracy) || 0) * 100).toFixed(1)}%</td>
-                      <td className="num mono">[{(ci[0] * 100).toFixed(1)}%, {(ci[1] * 100).toFixed(1)}%]</td>
+                      <td className="num mono">
+                        {ci ? `[${(ci[0] * 100).toFixed(1)}%, ${(ci[1] * 100).toFixed(1)}%]` : "—"}
+                      </td>
                       <td className="num mono">{((Number(row.mean_score) || 0) * 100).toFixed(1)}%</td>
                       <td className="num mono">${(Number(row.mean_cost_usd) || 0).toFixed(5)}</td>
                       <td className="num mono">{Math.round(Number(row.p50_total_ms) || 0)} ms</td>
@@ -205,7 +210,7 @@ export function BenchmarksPage() {
 
       {/* Failure vs Win showcase */}
       {wins.length > 0 && (
-        <section className="v-card">
+        <section className="v-card" style={{ marginBottom: "var(--space-xl)" }}>
           <h2 style={{ marginBottom: "var(--space-md)" }}>Where Vector RAG Missed a Hop and Kaya Found It</h2>
           <div className="two-col">
             {wins.slice(0, 4).map((w) => (
@@ -225,6 +230,102 @@ export function BenchmarksPage() {
           </div>
         </section>
       )}
+
+      {/* Honest Error Analysis & Load Telemetry */}
+      <div className="two-col">
+        <section className="v-card" aria-label="Honest slice and failure analysis">
+          <h2 style={{ marginBottom: "var(--space-md)" }}>Where the Graph Wins vs Where It Ties</h2>
+          {(() => {
+            const cyK = slices[4]?.kaya;
+            const cyV = slices[4]?.vector ?? 0;
+            const cyH = slices[4]?.hybrid ?? 0;
+            const cyDelta = cyK !== null ? cyK - cyV : null;
+
+            const h3K = slices[1]?.kaya;
+            const h3V = slices[1]?.vector ?? 0;
+            const h3Delta = h3K !== null ? h3K - h3V : null;
+
+            const ccK = slices[3]?.kaya;
+            const ccV = slices[3]?.vector ?? 0;
+            const ccH = slices[3]?.hybrid ?? 0;
+            const ccDelta = ccK !== null ? ccK - ccV : null;
+            const fmtDelta = (d: number | null) =>
+              d === null ? "pending eval" : `${d >= 0 ? "+" : ""}${d.toFixed(1)} pts vs Vector`;
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-sm)", fontSize: "var(--text-sm)", color: "var(--color-ink-2)" }}>
+                <div className="v-well">
+                  <strong style={{ color: "var(--color-ink)" }}>
+                    Cross-Year Same-Company ({fmtDelta(cyDelta)})
+                  </strong>
+                  <p style={{ marginTop: "4px" }}>
+                    Kaya reaches {cyK !== null ? `${cyK.toFixed(1)}%` : "—"} hop-complete recall vs{" "}
+                    {cyV.toFixed(1)}% Vector and {cyH.toFixed(1)}% Filtered Hybrid. Chronological SelfGraph
+                    ingestion links FY2022–FY2024 disclosures on shared entity spines and marks retired facts with{" "}
+                    <code className="mono">is_current = false</code>.
+                  </p>
+                </div>
+                <div className="v-well">
+                  <strong style={{ color: "var(--color-ink)" }}>
+                    3-Hop Multi-Filing Chains ({fmtDelta(h3Delta)})
+                  </strong>
+                  <p style={{ marginTop: "4px" }}>
+                    Kaya reaches {h3K !== null ? `${h3K.toFixed(1)}%` : "—"} across 3-hop questions vs{" "}
+                    {h3V.toFixed(1)}% Vector by resolving <code className="mono">SourceVersion</code> sub-chunks and
+                    walking Personalized PageRank + entity paths instead of scoring isolated chunk cosines.
+                  </p>
+                </div>
+                <div className="v-well">
+                  <strong style={{ color: "var(--color-ink)" }}>
+                    Cross-Company Peer Links ({fmtDelta(ccDelta)})
+                  </strong>
+                  <p style={{ marginTop: "4px" }}>
+                    Kaya scores {ccK !== null ? `${ccK.toFixed(1)}%` : "—"} vs {ccV.toFixed(1)}% Vector and{" "}
+                    {ccH.toFixed(1)}% Hybrid. Dual-entity traversal preserves both tickers cleanly, while genuinely
+                    disjoint company KPIs remain close to hybrid RRF within HydraDB candidates.
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
+        </section>
+
+        <section className="v-card" aria-label="Load and latency profile">
+          <h2 style={{ marginBottom: "var(--space-md)" }}>HTTP &amp; HydraDB Load Check</h2>
+          {loadRows.length === 0 ? (
+            <p style={{ color: "var(--color-muted)", fontSize: "var(--text-sm)" }}>
+              Run <code className="mono">make load</code> against a live backend to record concurrent req/s and p50/p95/p99 latency in <code className="mono">eval/results/load.json</code>.
+            </p>
+          ) : (
+            <div style={{ overflowX: "auto" }}>
+              <table className="data-table data-table--compact">
+                <thead>
+                  <tr>
+                    <th>Endpoint</th>
+                    <th>Req/s</th>
+                    <th>p50</th>
+                    <th>p95</th>
+                    <th>Errors</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loadRows.map((r) => (
+                    <tr key={String(r.endpoint)}>
+                      <td className="mono" style={{ fontSize: "var(--text-xs)" }}>{String(r.endpoint)}</td>
+                      <td className="num mono">{Number(r.rps || 0).toFixed(2)}</td>
+                      <td className="num mono">{Number(r.p50_ms || 0).toFixed(1)} ms</td>
+                      <td className="num mono">{Number(r.p95_ms || 0).toFixed(1)} ms</td>
+                      <td className="num mono">{String(r.errors)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)", marginTop: "var(--space-sm)" }}>
+                Profile: {String(load?.profile || "local")} | Concurrency: {String(load?.concurrency || 4)}
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

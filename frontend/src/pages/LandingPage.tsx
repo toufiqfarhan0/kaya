@@ -82,44 +82,39 @@ export function LandingPage() {
   const vecE2E = e2e.vector_rag;
   const hybE2E = e2e.filtered_hybrid_rag;
 
-  const entities = health?.graph_counts ? Number(health.graph_counts.entities || 4368) : 4368;
-  const relations = health?.graph_counts ? Number(health.graph_counts.relations || 3422) : 3422;
-  const sources = health?.graph_counts ? Number(health.graph_counts.sources || 351) : 351;
+  const entities = health?.graph_counts ? Number(health.graph_counts.entities) : null;
+  const relations = health?.graph_counts ? Number(health.graph_counts.relations) : null;
+  const sources = health?.graph_counts ? Number(health.graph_counts.sources) : null;
 
-  const e2eAccPct = kayaE2E?.accuracy != null ? `${(kayaE2E.accuracy * 100).toFixed(1)}` : "33.3";
-  const vecAccPct = vecE2E?.accuracy != null ? `${(vecE2E.accuracy * 100).toFixed(1)}%` : "26.7%";
-  const hybAccPct = hybE2E?.accuracy != null ? `${(hybE2E.accuracy * 100).toFixed(1)}%` : "20.0%";
+  const pct = (v?: number) => (v != null ? `${(v * 100).toFixed(1)}%` : "—");
+  const e2eAccPct = kayaE2E?.accuracy != null ? `${(kayaE2E.accuracy * 100).toFixed(1)}%` : "—";
+  const vecAccPct = pct(vecE2E?.accuracy);
+  const hybAccPct = pct(hybE2E?.accuracy);
 
-  const crossYearKaya =
-    kayaRet?.by_relationship?.inter_document_same_company != null
-      ? `${(kayaRet.by_relationship.inter_document_same_company * 100).toFixed(1)}%`
-      : "42.7%";
-  const crossYearVec =
-    vecRet?.by_relationship?.inter_document_same_company != null
-      ? `${(vecRet.by_relationship.inter_document_same_company * 100).toFixed(1)}%`
-      : "14.6%";
-  const crossCoKaya =
-    kayaRet?.by_relationship?.inter_document_cross_company != null
-      ? `${(kayaRet.by_relationship.inter_document_cross_company * 100).toFixed(1)}%`
-      : "17.6%";
-  const crossCoVec =
-    vecRet?.by_relationship?.inter_document_cross_company != null
-      ? `${(vecRet.by_relationship.inter_document_cross_company * 100).toFixed(1)}%`
-      : "17.6%";
+  const crossYearKaya = pct(kayaRet?.by_relationship?.inter_document_same_company);
+  const crossYearVec = pct(vecRet?.by_relationship?.inter_document_same_company);
+  const crossCoKaya = pct(kayaRet?.by_relationship?.inter_document_cross_company);
+  const crossCoHyb = pct(hybRet?.by_relationship?.inter_document_cross_company);
+  const crossCoVec = pct(vecRet?.by_relationship?.inter_document_cross_company);
 
-  const crossYearGainPts =
+  const crossYearDeltaNum =
     kayaRet?.by_relationship?.inter_document_same_company != null &&
     vecRet?.by_relationship?.inter_document_same_company != null
-      ? `+${((kayaRet.by_relationship.inter_document_same_company - vecRet.by_relationship.inter_document_same_company) * 100).toFixed(1)} pts`
-      : "+28.1 pts";
+      ? (kayaRet.by_relationship.inter_document_same_company - vecRet.by_relationship.inter_document_same_company) * 100
+      : null;
+  const crossYearGainPts =
+    crossYearDeltaNum != null ? `${crossYearDeltaNum >= 0 ? "+" : ""}${crossYearDeltaNum.toFixed(1)} pts` : "—";
+  const crossYearGainHero =
+    crossYearDeltaNum != null ? `${crossYearDeltaNum >= 0 ? "+" : ""}${crossYearDeltaNum.toFixed(1)}` : "—";
   const e2eGainVecPts =
     kayaE2E?.accuracy != null && vecE2E?.accuracy != null
-      ? `+${((kayaE2E.accuracy - vecE2E.accuracy) * 100).toFixed(1)} pts`
-      : "+6.6 pts";
+      ? `${kayaE2E.accuracy >= vecE2E.accuracy ? "+" : ""}${((kayaE2E.accuracy - vecE2E.accuracy) * 100).toFixed(1)} pts`
+      : "—";
   const e2eGainHybPts =
     kayaE2E?.accuracy != null && hybE2E?.accuracy != null
-      ? `+${((kayaE2E.accuracy - hybE2E.accuracy) * 100).toFixed(1)} pts`
-      : "+13.3 pts";
+      ? `${kayaE2E.accuracy >= hybE2E.accuracy ? "+" : ""}${((kayaE2E.accuracy - hybE2E.accuracy) * 100).toFixed(1)} pts`
+      : "—";
+  const e2eN = kayaE2E?.n ?? vecE2E?.n ?? "—";
 
   const featuredCase = showcaseWins[0] ?? FALLBACK_SHOWCASE;
 
@@ -129,6 +124,7 @@ export function LandingPage() {
     if (quickQuestion.trim()) params.set("q", quickQuestion.trim());
     if (quickAsOf) params.set("as_of", quickAsOf);
     params.set("mode", quickMode);
+    params.set("autorun", "1");
     navigate(`/workbench?${params.toString()}`);
   };
 
@@ -140,24 +136,23 @@ export function LandingPage() {
     <div className="vantage-main">
       {/* 1. Stage Hero with sweeping 10-K point cloud & projected callouts */}
       <section className="hero">
-        <HeroPointCloud />
+        <HeroPointCloud crossYearKaya={crossYearKaya} />
 
         <div className="wrap">
           <div className="hero__text">
             <h1 className="t-display">
-              SEC 10-K graph that proves every hop.
+              SEC 10-K Diligence Terminal. Every Claim Proven.
             </h1>
             <p className="lead" style={{ marginTop: "var(--space-md)" }}>
-              Kaya turns S&amp;P 100 Form 10-K filings into a dated HydraDB knowledge graph with
-              SelfGraph, then outperforms flat and hybrid vector RAG on the same text and Gemini
-              model.
+              Trace multi-year S&amp;P 100 disclosures, spot retired credit covenants, upload new
+              filings live, and export citation-backed IC audit memos powered by HydraDB + SelfGraph.
             </p>
             <div className="hero__actions">
               <Link to="/workbench" className="btn">
-                Open live workbench
+                Open Diligence Terminal
               </Link>
-              <Link to="/benchmarks" className="btn btn--line">
-                Inspect Prove It evals
+              <Link to="/explorer" className="btn btn--line">
+                Portfolios &amp; Live Ingest
               </Link>
             </div>
 
@@ -166,7 +161,6 @@ export function LandingPage() {
                 <dt>E2E test accuracy</dt>
                 <dd className="num">
                   {e2eAccPct}
-                  <span className="u">%</span>
                 </dd>
               </div>
               <div className="readout__cell">
@@ -176,15 +170,15 @@ export function LandingPage() {
                 </dd>
               </div>
               <div className="readout__cell">
-                <dt>Graph nodes</dt>
+                <dt>Indexed entities</dt>
                 <dd className="num">
-                  {entities.toLocaleString()}
+                  {entities != null ? entities.toLocaleString() : "—"}
                 </dd>
               </div>
               <div className="readout__cell">
                 <dt>Typed relations</dt>
                 <dd className="num">
-                  {relations.toLocaleString()}
+                  {relations != null ? relations.toLocaleString() : "—"}
                 </dd>
               </div>
             </dl>
@@ -196,12 +190,11 @@ export function LandingPage() {
       <section id="layers">
         <div className="wrap layers__grid">
           <div>
-            <h2 className="t-h2">Typed facts in HydraDB. Every bridge preserved.</h2>
+            <h2 className="t-h2">Typed filing graph. Zero cross-company blur.</h2>
             <p className="lead" style={{ marginTop: "var(--space-md)" }}>
-              Boilerplate phrases break fuzzy matching across S&amp;P 100 filings. SelfGraph writes
-              10 entity types and 10 relation types into HydraDB 0.5.0 with{" "}
-              <code>resolver="exact"</code> and local <code>BAAI/bge-small-en-v1.5</code> entity
-              vectors.
+              Generic phrases like &ldquo;the Company&rdquo; collapse unrelated issuers in flat
+              search. Kaya maps every 10-K section into an isolated entity ledger with dated facts
+              and clickable source trails.
             </p>
 
             <ul className="switches">
@@ -215,7 +208,7 @@ export function LandingPage() {
                 >
                   <span>
                     <span className="switch-row__title">Issuers &amp; legal entities</span>
-                    <span className="switch-row__sub">COMP, ORG, ORG_REG, PERSON (exact resolver)</span>
+                    <span className="switch-row__sub">Parent filers, subsidiaries, regulators, and officers</span>
                   </span>
                   <span className="switch-row__count">Exact ID</span>
                   <span className="switch-track" aria-hidden="true" />
@@ -232,7 +225,7 @@ export function LandingPage() {
                 >
                   <span>
                     <span className="switch-row__title">Segments, metrics &amp; periods</span>
-                    <span className="switch-row__sub">SEGMENT, FIN_METRIC, PRODUCT (FY2022–FY2024)</span>
+                    <span className="switch-row__sub">Operating segments, KPIs, and product lines (FY22–FY24)</span>
                   </span>
                   <span className="switch-row__count">3 fiscal yrs</span>
                   <span className="switch-track" aria-hidden="true" />
@@ -249,9 +242,9 @@ export function LandingPage() {
                 >
                   <span>
                     <span className="switch-row__title">Debt instruments &amp; risks</span>
-                    <span className="switch-row__sub">FIN_INST, RISK_FACTOR, GPE</span>
+                    <span className="switch-row__sub">Credit facilities, covenants, maturities, and geographies</span>
                   </span>
-                  <span className="switch-row__count">{sources} chunks</span>
+                  <span className="switch-row__count">{sources != null ? `${sources} chunks` : "—"}</span>
                   <span className="switch-track" aria-hidden="true" />
                 </button>
               </li>
@@ -265,8 +258,8 @@ export function LandingPage() {
                   onClick={() => toggleLayer("found")}
                 >
                   <span>
-                    <span className="switch-row__title">Multi-hop PPR bridges</span>
-                    <span className="switch-row__sub">Dual-seed embeddings + synonym traversal</span>
+                    <span className="switch-row__title">Multi-hop graph bridges</span>
+                    <span className="switch-row__sub">Entity-linked traversal connecting amendments &amp; peers</span>
                   </span>
                   <span className="switch-row__count">{crossCoKaya} cross-co</span>
                   <span className="switch-track" aria-hidden="true" />
@@ -278,8 +271,8 @@ export function LandingPage() {
           <figure className="layers__view v-card">
             <LayersPointCloud layers={layers} />
             <figcaption className="layers__caption mono-num">
-              <span>NAMESPACE {health?.namespace ?? "kaya_v2"} · HYDRADB 0.5.0</span>
-              <span>DUAL-SEED PPR · TOKEN BUDGET 5500</span>
+              <span>GRAPH STORE {health?.namespace ?? "kaya_v2"} · HYDRADB 0.5.0</span>
+              <span>SOURCE-VERIFIED TRAVERSAL · READ-ONLY</span>
             </figcaption>
           </figure>
         </div>
@@ -290,11 +283,12 @@ export function LandingPage() {
         <div className="wrap accuracy__grid">
           <div className="ticks">
             <p className="accuracy__figure">
-              {e2eAccPct}
-              <span className="u">%</span>
+              {crossYearGainHero}
+              <span className="u"> pts</span>
               <span className="accuracy__tol">
-                End-to-end test accuracy on FinReflectKG-MultiHopQA · vs {vecAccPct} Plain Vector RAG
-                and {hybAccPct} Metadata-Filtered Hybrid RAG on the same text and LLM.
+                Cross-year recall advantage ({crossYearKaya} Kaya vs {crossYearVec} Vector RAG) on
+                FinReflectKG-MultiHopQA · E2E test accuracy {e2eAccPct} vs {vecAccPct} Vector and{" "}
+                {hybAccPct} Filtered Hybrid.
               </span>
             </p>
           </div>
@@ -318,12 +312,12 @@ export function LandingPage() {
               </div>
               <div className="facts__row">
                 <dt>Mean graded score (incl. partial)</dt>
-                <dd>{kayaE2E?.mean_score != null ? `${(kayaE2E.mean_score * 100).toFixed(1)}%` : "73.3%"}</dd>
+                <dd>{pct(kayaE2E?.mean_score)}</dd>
               </div>
               <div className="facts__row">
                 <dt>LLM synthesis cost per answer</dt>
                 <dd>
-                  ${kayaE2E?.mean_cost_usd != null ? kayaE2E.mean_cost_usd.toFixed(5) : "0.00052"}
+                  {kayaE2E?.mean_cost_usd != null ? `$${kayaE2E.mean_cost_usd.toFixed(5)}` : "—"}
                 </dd>
               </div>
             </dl>
@@ -384,7 +378,8 @@ export function LandingPage() {
             <div>
               <h2 className="t-h2">Reproducible <code>make eval</code> ledger</h2>
               <p className="lead" style={{ marginTop: "var(--space-xs)" }}>
-                Same {sources} indexed 10-K chunks, same <code>BAAI/bge-small-en-v1.5</code> embedder, same{" "}
+                Same {sources != null ? sources : "indexed"} 10-K chunks, same{" "}
+                <code>BAAI/bge-small-en-v1.5</code> embedder, same{" "}
                 <code>gemini-3.5-flash-lite</code> generator.
               </p>
             </div>
@@ -402,7 +397,7 @@ export function LandingPage() {
                   <th className="r">Hop-Complete @6</th>
                   <th className="r">Cross-Co</th>
                   <th className="r">Cross-Year</th>
-                  <th className="r">E2E Acc (N=15)</th>
+                  <th className="r">E2E Acc (N={e2eN})</th>
                   <th className="r">Cost / q</th>
                   <th className="r">p50 E2E ms</th>
                 </tr>
@@ -415,66 +410,46 @@ export function LandingPage() {
                       <strong>Kaya (SelfGraph + HydraDB)</strong>
                     </span>
                   </td>
-                  <td className="r">{kayaRet?.n ?? 208}</td>
-                  <td className="r">
-                    {kayaRet?.hop_complete_recall != null
-                      ? `${(kayaRet.hop_complete_recall * 100).toFixed(1)}%`
-                      : "35.1%"}
-                  </td>
+                  <td className="r">{kayaRet?.n ?? "—"}</td>
+                  <td className="r">{pct(kayaRet?.hop_complete_recall)}</td>
                   <td className="r">{crossCoKaya}</td>
                   <td className="r">{crossYearKaya}</td>
                   <td className="r">
-                    <strong>{e2eAccPct}%</strong>
+                    <strong>{e2eAccPct}</strong>
                   </td>
                   <td className="r">
-                    ${kayaE2E?.mean_cost_usd != null ? kayaE2E.mean_cost_usd.toFixed(5) : "0.00043"}
+                    {kayaE2E?.mean_cost_usd != null ? `$${kayaE2E.mean_cost_usd.toFixed(5)}` : "—"}
                   </td>
                   <td className="r">
-                    {kayaE2E?.p50_total_ms != null ? kayaE2E.p50_total_ms.toFixed(0) : "14430"}
+                    {kayaE2E?.p50_total_ms != null ? kayaE2E.p50_total_ms.toFixed(0) : "—"}
                   </td>
                 </tr>
                 <tr>
                   <td>Metadata-Filtered Hybrid RAG</td>
-                  <td className="r">{hybRet?.n ?? 71}</td>
-                  <td className="r">
-                    {hybRet?.hop_complete_recall != null
-                      ? `${(hybRet.hop_complete_recall * 100).toFixed(1)}%`
-                      : "46.5%"}
-                  </td>
-                  <td className="r">
-                    {hybRet?.by_relationship?.inter_document_cross_company != null
-                      ? `${(hybRet.by_relationship.inter_document_cross_company * 100).toFixed(1)}%`
-                      : "27.3%"}
-                  </td>
-                  <td className="r">
-                    {hybRet?.by_relationship?.inter_document_same_company != null
-                      ? `${(hybRet.by_relationship.inter_document_same_company * 100).toFixed(1)}%`
-                      : "37.5%"}
-                  </td>
+                  <td className="r">{hybRet?.n ?? "—"}</td>
+                  <td className="r">{pct(hybRet?.hop_complete_recall)}</td>
+                  <td className="r">{crossCoHyb}</td>
+                  <td className="r">{pct(hybRet?.by_relationship?.inter_document_same_company)}</td>
                   <td className="r">{hybAccPct}</td>
                   <td className="r">
-                    ${hybE2E?.mean_cost_usd != null ? hybE2E.mean_cost_usd.toFixed(5) : "0.00046"}
+                    {hybE2E?.mean_cost_usd != null ? `$${hybE2E.mean_cost_usd.toFixed(5)}` : "—"}
                   </td>
                   <td className="r">
-                    {hybE2E?.p50_total_ms != null ? hybE2E.p50_total_ms.toFixed(0) : "2463"}
+                    {hybE2E?.p50_total_ms != null ? hybE2E.p50_total_ms.toFixed(0) : "—"}
                   </td>
                 </tr>
                 <tr>
                   <td>Plain Vector RAG (bge-small)</td>
-                  <td className="r">{vecRet?.n ?? 71}</td>
-                  <td className="r">
-                    {vecRet?.hop_complete_recall != null
-                      ? `${(vecRet.hop_complete_recall * 100).toFixed(1)}%`
-                      : "40.8%"}
-                  </td>
+                  <td className="r">{vecRet?.n ?? "—"}</td>
+                  <td className="r">{pct(vecRet?.hop_complete_recall)}</td>
                   <td className="r">{crossCoVec}</td>
                   <td className="r">{crossYearVec}</td>
                   <td className="r">{vecAccPct}</td>
                   <td className="r">
-                    ${vecE2E?.mean_cost_usd != null ? vecE2E.mean_cost_usd.toFixed(5) : "0.00044"}
+                    {vecE2E?.mean_cost_usd != null ? `$${vecE2E.mean_cost_usd.toFixed(5)}` : "—"}
                   </td>
                   <td className="r">
-                    {vecE2E?.p50_total_ms != null ? vecE2E.p50_total_ms.toFixed(0) : "2149"}
+                    {vecE2E?.p50_total_ms != null ? vecE2E.p50_total_ms.toFixed(0) : "—"}
                   </td>
                 </tr>
               </tbody>
@@ -508,11 +483,11 @@ export function LandingPage() {
                 <ul className="plan__list">
                   <li><span>{crossYearKaya} cross-year recall vs {crossYearVec} Vector RAG</span></li>
                   <li><span>Chronological FY2022 to FY2024 supersede edges</span></li>
-                  <li><span>Point-in-time as_of filtering for prior states</span></li>
+                  <li><span>Point-in-time as_of audit &amp; timeline diff</span></li>
                 </ul>
               </div>
-              <Link to="/workbench?as_of=2022-12-31" className="btn btn--line btn--wide">
-                Query as_of FY2022
+              <Link to="/workbench?as_of=2022-12-31T23%3A59%3A59Z" className="btn btn--line btn--wide">
+                Audit as of FY2022
               </Link>
             </div>
 
@@ -527,9 +502,9 @@ export function LandingPage() {
                   through shared line items without collapsing company nodes.
                 </p>
                 <ul className="plan__list">
-                  <li><span>{crossCoKaya} cross-company recall vs 27.3% Hybrid</span></li>
+                  <li><span>{crossCoKaya} cross-company recall vs {crossCoHyb} Hybrid</span></li>
                   <li><span>Exact entity resolution avoids hub collapse</span></li>
-                  <li><span>Dual-seed embeddings and synonym PPR paths</span></li>
+                  <li><span>Citation-linked tables + one-click IC Memo export</span></li>
                 </ul>
               </div>
               <Link to="/workbench" className="btn btn--wide">
@@ -540,21 +515,21 @@ export function LandingPage() {
             <div className="plan">
               <div>
                 <div className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)" }}>
-                  03 · GUARDED AGENT MCP
+                  03 · LIVE FILINGS &amp; AGENT MCP
                 </div>
-                <h3 className="plan__title">Verified paths for AI agents</h3>
+                <h3 className="plan__title">Verified paths for AI analysts</h3>
                 <p className="plan__desc">
-                  Analyst copilots connecting via FastMCP query live HydraDB relations while
-                  enforcing read-only OpenCypher validation and abstention checks.
+                  Upload new PDF/text filings live into HydraDB or connect internal copilots over
+                  FastMCP with strict read-only query validation.
                 </p>
                 <ul className="plan__list">
-                  <li><span>Every answer cites [Filing, Page, Chunk] IDs</span></li>
-                  <li><span>check_answerable flags missing terms upfront</span></li>
-                  <li><span>kaya/guard.py blocks DELETE and MERGE writes</span></li>
+                  <li><span>Every claim links to [Filing, Page, Chunk] IDs</span></li>
+                  <li><span>Missing-metric checks run before answer synthesis</span></li>
+                  <li><span>Read-only Cypher guard prevents graph mutation</span></li>
                 </ul>
               </div>
               <Link to="/explorer" className="btn btn--line btn--wide">
-                Inspect Cypher explorer
+                Open Portfolios &amp; Ingest
               </Link>
             </div>
           </div>
@@ -706,10 +681,9 @@ make eval   # rerun Vector vs Hybrid vs Kaya evals`}
                 value={quickAsOf}
                 onChange={(e) => setQuickAsOf(e.target.value)}
               >
-                <option value="">Latest state (current)</option>
-                <option value="2022-12-31">As of 2022-12-31 (FY2022)</option>
-                <option value="2023-12-31">As of 2023-12-31 (FY2023)</option>
-                <option value="2024-12-31">As of 2024-12-31 (FY2024)</option>
+                <option value="">Current (FY2024)</option>
+                <option value="2023-12-31T23:59:59Z">As of FY2023 (2023-12-31)</option>
+                <option value="2022-12-31T23:59:59Z">As of FY2022 (2022-12-31)</option>
               </select>
             </div>
 

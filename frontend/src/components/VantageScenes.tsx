@@ -95,7 +95,7 @@ function projectPoint(
   };
 }
 
-export function HeroPointCloud() {
+export function HeroPointCloud({ crossYearKaya = "—" }: { crossYearKaya?: string }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const foundCalloutRef = useRef<HTMLDivElement | null>(null);
   const temporalCalloutRef = useRef<HTMLDivElement | null>(null);
@@ -229,7 +229,7 @@ export function HeroPointCloud() {
           <span className="callout__stem" />
           <div className="callout__note">
             <span>Temporal as_of state</span>
-            <span className="callout__val">42.7% cross-year recall</span>
+            <span className="callout__val">{crossYearKaya} cross-year recall</span>
           </div>
         </div>
       </div>
@@ -338,76 +338,78 @@ export function TemporalCutStage() {
   const targetZ = ((sliceVal - 2023.0) / 1.0) * 52;
 
   useEffect(() => {
-    const secCanvas = sectionCanvasRef.current;
-    const planCanvas = planCanvasRef.current;
-    if (!secCanvas || !planCanvas) return;
-    const sCtx = secCanvas.getContext("2d");
-    const pCtx = planCanvas.getContext("2d");
-    if (!sCtx || !pCtx) return;
+    const draw = () => {
+      const secCanvas = sectionCanvasRef.current;
+      const planCanvas = planCanvasRef.current;
+      if (!secCanvas || !planCanvas) return;
+      const sCtx = secCanvas.getContext("2d");
+      const pCtx = planCanvas.getContext("2d");
+      if (!sCtx || !pCtx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    // Draw Cross-Section Elevation Canvas
-    const sr = secCanvas.getBoundingClientRect();
-    const sw = Math.max(300, sr.width);
-    const sh = Math.max(280, sr.height);
-    secCanvas.width = Math.round(sw * dpr);
-    secCanvas.height = Math.round(sh * dpr);
-    sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    sCtx.clearRect(0, 0, sw, sh);
+      const sr = secCanvas.getBoundingClientRect();
+      const sw = Math.max(300, sr.width);
+      const sh = Math.max(280, sr.height);
+      secCanvas.width = Math.round(sw * dpr);
+      secCanvas.height = Math.round(sh * dpr);
+      sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sCtx.clearRect(0, 0, sw, sh);
 
-    // Hop-depth gridlines (0-Hop root entities through 3-Hop inferred chains)
-    const hopLabels: Record<number, number> = { 40: 0, 50: 1, 60: 2, 70: 3 };
-    sCtx.font = "300 12px Geologica, sans-serif";
-    for (let elev = 35; elev <= 70; elev += 5) {
-      const py = sh - ((elev - 32) / 42) * (sh - 36) - 18;
-      sCtx.strokeStyle = elev % 10 === 0 ? "rgba(48, 57, 63, 0.75)" : "rgba(48, 57, 63, 0.35)";
-      sCtx.lineWidth = 1;
-      sCtx.beginPath();
-      sCtx.moveTo(48, py);
-      sCtx.lineTo(sw - 16, py);
-      sCtx.stroke();
-      if (elev in hopLabels) {
-        sCtx.fillStyle = "#89949a";
-        sCtx.fillText(`${hopLabels[elev]}-Hop`, 10, py + 4);
+      const hopLabels: Record<number, number> = { 40: 0, 50: 1, 60: 2, 70: 3 };
+      sCtx.font = "300 12px Geologica, sans-serif";
+      for (let elev = 35; elev <= 70; elev += 5) {
+        const py = sh - ((elev - 32) / 42) * (sh - 36) - 18;
+        sCtx.strokeStyle = elev % 10 === 0 ? "rgba(48, 57, 63, 0.75)" : "rgba(48, 57, 63, 0.35)";
+        sCtx.lineWidth = 1;
+        sCtx.beginPath();
+        sCtx.moveTo(48, py);
+        sCtx.lineTo(sw - 16, py);
+        sCtx.stroke();
+        if (elev in hopLabels) {
+          sCtx.fillStyle = "#89949a";
+          sCtx.fillText(`${hopLabels[elev]}-Hop`, 10, py + 4);
+        }
       }
-    }
 
-    for (let i = 0; i < cloud.length; i++) {
-      const p = cloud[i];
-      if (Math.abs(p.z - targetZ) > 9.5) continue;
-      const px = 56 + ((p.x + 96) / 192) * (sw - 80);
-      const py = sh - ((p.y - 32) / 42) * (sh - 36) - 18;
-      sCtx.fillStyle = p.cls === 3 ? "#bcf053" : "#86a3b3";
-      sCtx.fillRect(px, py, p.cls === 3 ? 2.5 : 1.8, p.cls === 3 ? 2.5 : 1.8);
-    }
+      for (let i = 0; i < cloud.length; i++) {
+        const p = cloud[i];
+        if (Math.abs(p.z - targetZ) > 9.5) continue;
+        const px = 56 + ((p.x + 96) / 192) * (sw - 80);
+        const py = sh - ((p.y - 32) / 42) * (sh - 36) - 18;
+        sCtx.fillStyle = p.cls === 3 ? "#bcf053" : "#86a3b3";
+        sCtx.fillRect(px, py, p.cls === 3 ? 2.5 : 1.8, p.cls === 3 ? 2.5 : 1.8);
+      }
 
-    // Draw Top-Down Plan Key Canvas
-    const pr = planCanvas.getBoundingClientRect();
-    const pw = Math.max(220, pr.width);
-    const ph = Math.max(165, pr.height);
-    planCanvas.width = Math.round(pw * dpr);
-    planCanvas.height = Math.round(ph * dpr);
-    pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    pCtx.clearRect(0, 0, pw, ph);
+      const pr = planCanvas.getBoundingClientRect();
+      const pw = Math.max(220, pr.width);
+      const ph = Math.max(165, pr.height);
+      planCanvas.width = Math.round(pw * dpr);
+      planCanvas.height = Math.round(ph * dpr);
+      pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pCtx.clearRect(0, 0, pw, ph);
 
-    for (let i = 0; i < cloud.length; i += 2) {
-      const p = cloud[i];
-      const px = ((p.x + 96) / 192) * pw;
-      const py = ((p.z + 72) / 144) * ph;
-      pCtx.fillStyle = p.cls === 3 ? "rgba(188, 240, 83, 0.45)" : "rgba(134, 163, 179, 0.38)";
-      pCtx.fillRect(px, py, 1.5, 1.5);
-    }
+      for (let i = 0; i < cloud.length; i += 2) {
+        const p = cloud[i];
+        const px = ((p.x + 96) / 192) * pw;
+        const py = ((p.z + 72) / 144) * ph;
+        pCtx.fillStyle = p.cls === 3 ? "rgba(188, 240, 83, 0.45)" : "rgba(134, 163, 179, 0.38)";
+        pCtx.fillRect(px, py, 1.5, 1.5);
+      }
 
-    const lineY = ((targetZ + 72) / 144) * ph;
-    pCtx.fillStyle = "rgba(188, 240, 83, 0.14)";
-    pCtx.fillRect(0, lineY - 5, pw, 10);
-    pCtx.strokeStyle = "#bcf053";
-    pCtx.lineWidth = 1.5;
-    pCtx.beginPath();
-    pCtx.moveTo(0, lineY);
-    pCtx.lineTo(pw, lineY);
-    pCtx.stroke();
+      const lineY = ((targetZ + 72) / 144) * ph;
+      pCtx.fillStyle = "rgba(188, 240, 83, 0.14)";
+      pCtx.fillRect(0, lineY - 5, pw, 10);
+      pCtx.strokeStyle = "#bcf053";
+      pCtx.lineWidth = 1.5;
+      pCtx.beginPath();
+      pCtx.moveTo(0, lineY);
+      pCtx.lineTo(pw, lineY);
+      pCtx.stroke();
+    };
+    draw();
+    window.addEventListener("resize", draw);
+    return () => window.removeEventListener("resize", draw);
   }, [cloud, targetZ]);
 
   function updateFromPlan(clientY: number) {

@@ -117,7 +117,10 @@ export function PitchPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "A" || tag === "SELECT") {
+        return;
+      }
       if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") {
         e.preventDefault();
         go(i + 1);
@@ -134,7 +137,7 @@ export function PitchPage() {
   return (
     <div className="container page-pitch">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
-        <p className="deck-kicker mono">PITCH · PROVE IT HACKATHON</p>
+        <p className="deck-kicker mono">KAYA · SEC 10-K TEMPORAL GRAPH</p>
         <span className="deck-kicker mono">
           SLIDE {String(i + 1).padStart(2, "0")} / {String(SLIDES).padStart(2, "0")}
         </span>
@@ -250,41 +253,42 @@ export function PitchPage() {
 
         {i === 6 && (
           <section className="deck-slide deck-slide-wide">
-            <p className="deck-kicker mono">REAL HYDRADB ENGINEERING</p>
-            <h2 className="deck-title">Six bugs caught and solved on real filings.</h2>
-            <ul className="deck-kane">
+            <p className="deck-kicker mono">RETRIEVAL &amp; GRAPH ARCHITECTURE</p>
+            <h2 className="deck-title">How Kaya builds and queries verified filing graphs.</h2>
+            <ul className="deck-layout">
               <li>
                 <div>
-                  <strong>Exact resolver (kaya_v2)</strong>
+                  <strong>Exact entity resolution (kaya_v2)</strong>
                   <p>
-                    <code>resolver=&quot;exact&quot;</code> + <code>BAAI/bge-small-en-v1.5</code>{" "}
-                    stopped boilerplate collapse into mega-hubs.
+                    Pairs <code>resolver=&quot;exact&quot;</code> with <code>BAAI/bge-small-en-v1.5</code>{" "}
+                    vectors so shared phrases like &ldquo;the Company&rdquo; never merge separate issuers.
                   </p>
                 </div>
               </li>
               <li>
                 <div>
-                  <strong>Dual-seed PPR walk</strong>
+                  <strong>SourceVersion sub-chunk mapping</strong>
                   <p>
-                    Pairs <code>seeds=&quot;embeddings&quot;</code> with{" "}
-                    <code>seeds=&quot;synonyms&quot;</code> so short tickers (INTC, NVDA, GS) stay reachable.
+                    Resolves split SelfGraph markdown chunks back to parent{" "}
+                    <code>[Filing, Page, Chunk]</code> citations with zero silent passage drops.
                   </p>
                 </div>
               </li>
               <li>
                 <div>
-                  <strong>Chronological supersede</strong>
+                  <strong>Chronological supersede ledger</strong>
                   <p>
                     Ingests FY2022 → FY2024 with <code>contradiction=&quot;supersede&quot;</code>{" "}
-                    for clean <code>as_of</code> snapshots.
+                    and <code>is_current</code> edges for point-in-time <code>as_of</code> audits.
                   </p>
                 </div>
               </li>
               <li>
                 <div>
-                  <strong>Prompt source-first ordering</strong>
+                  <strong>Cross-company PPR + RRF rerank</strong>
                   <p>
-                    Places cited 10-K passages ahead of compact paths so footnotes never truncate.
+                    Runs entity-balanced graph walks and RRF reranking strictly inside HydraDB
+                    retrieved candidates so both peers stay cited.
                   </p>
                 </div>
               </li>
@@ -292,7 +296,8 @@ export function PitchPage() {
                 <div>
                   <strong>Read-only guard + FastMCP</strong>
                   <p>
-                    <code>kaya/guard.py</code> rejects CREATE/DELETE/MERGE before touching HydraDB.
+                    Cypher console and MCP tools reject mutating writes before hitting HydraDB,
+                    while live filings stream via <code>/api/ingest</code>.
                   </p>
                 </div>
               </li>
@@ -311,7 +316,7 @@ export function PitchPage() {
 
         {i === 7 && (
           <section className="deck-slide deck-slide-wide">
-            <p className="deck-kicker mono">PROVE IT LOOP</p>
+            <p className="deck-kicker mono">VERIFICATION HARNESS</p>
             <h2 className="deck-title">Every number rerun from raw filings.</h2>
             <ol className="wf wf--four">
               <li>

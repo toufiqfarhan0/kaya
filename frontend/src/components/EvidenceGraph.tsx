@@ -33,6 +33,7 @@ function quadPoint(p0: number, p1: number, p2: number, t: number): number {
 export function EvidenceGraph({ nodes, edges, pathSteps = [] }: Props) {
   const reduced = useReducedMotion();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedEdgeIdx, setSelectedEdgeIdx] = useState<number | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const layout = useMemo(() => {
@@ -205,12 +206,19 @@ export function EvidenceGraph({ nodes, edges, pathSteps = [] }: Props) {
     );
   }
 
+  const activeEdge = selectedEdgeIdx != null ? layout.visibleEdges[selectedEdgeIdx] ?? null : null;
+
   return (
     <div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-sm)", marginBottom: "var(--space-sm)", alignItems: "center" }}>
-        <span className="tag tag--found">Flowing active edge</span>
-        <span className="tag tag--muted">Superseded / retired edge</span>
-        <span className="tag">Click node to inspect links</span>
+        <span className="tag tag--found">Current Disclosure</span>
+        <span className="tag tag--retired">Superseded / Retired</span>
+        <span className="tag">Click node or edge label to inspect</span>
+        {edges.length > layout.visibleEdges.length && (
+          <span className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)" }}>
+            Showing {layout.visibleEdges.length} of {edges.length} edges
+          </span>
+        )}
       </div>
 
       <svg
@@ -297,7 +305,10 @@ export function EvidenceGraph({ nodes, edges, pathSteps = [] }: Props) {
             <motion.g
               key={node.id}
               style={{ cursor: "pointer" }}
-              onClick={() => setSelectedId(node.id)}
+              onClick={() => {
+                setSelectedEdgeIdx(null);
+                setSelectedId((prev) => (prev === node.id ? null : node.id));
+              }}
               onMouseEnter={() => setHoveredId(node.id)}
               onMouseLeave={() => setHoveredId(null)}
               initial={reduced ? false : { opacity: 0, y: 6 }}
@@ -341,25 +352,34 @@ export function EvidenceGraph({ nodes, edges, pathSteps = [] }: Props) {
         {layout.routedEdges.map(({ edge, idx, boxW, boxH, labelPos }) => {
           if (!labelPos) return null;
           const isIncident = activeNodeId ? edge.from === activeNodeId || edge.to === activeNodeId : true;
+          const isSelectedEdge = selectedEdgeIdx === idx;
           return (
-            <g key={`lbl-${edge.id || idx}`} style={{ pointerEvents: "none" }} opacity={isIncident ? 1 : 0.35}>
+            <g
+              key={`lbl-${edge.id || idx}`}
+              style={{ cursor: "pointer" }}
+              opacity={isIncident || isSelectedEdge ? 1 : 0.35}
+              onClick={() => {
+                setSelectedId(null);
+                setSelectedEdgeIdx((prev) => (prev === idx ? null : idx));
+              }}
+            >
               <rect
                 x={labelPos.lx - boxW / 2}
                 y={labelPos.ly - boxH / 2}
                 width={boxW}
                 height={boxH}
                 rx={3}
-                fill="var(--color-paper)"
+                fill={isSelectedEdge ? "var(--color-accent)" : "var(--color-paper)"}
                 fillOpacity={0.96}
-                stroke={edge.is_current && isIncident ? "var(--color-accent)" : "var(--color-rule)"}
-                strokeWidth={0.6}
+                stroke={isSelectedEdge || (edge.is_current && isIncident) ? "var(--color-accent)" : "var(--color-rule)"}
+                strokeWidth={isSelectedEdge ? 1.4 : 0.6}
               />
               <text
                 x={labelPos.lx}
                 y={labelPos.ly + 3}
                 textAnchor="middle"
                 fontSize="9"
-                fill="var(--color-ink-2)"
+                fill={isSelectedEdge ? "var(--color-accent-ink)" : "var(--color-ink-2)"}
                 style={{ fontFamily: "var(--font-outlier)" }}
               >
                 {edge.type}
@@ -368,6 +388,30 @@ export function EvidenceGraph({ nodes, edges, pathSteps = [] }: Props) {
           );
         })}
       </svg>
+
+      {activeEdge && (
+        <div className="v-well" style={{ marginTop: "var(--space-sm)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "var(--space-sm)" }}>
+            <span style={{ fontSize: "var(--text-sm)" }}>
+              <strong>{prettyFromId(activeEdge.from)}</strong>{" "}
+              <span className="mono" style={{ color: "var(--color-accent)" }}>--[{activeEdge.type}]--&gt;</span>{" "}
+              <strong>{prettyFromId(activeEdge.to)}</strong>
+            </span>
+            <span className={`tag ${activeEdge.is_current ? "tag--found" : "tag--retired"}`}>
+              {activeEdge.is_current ? "Current" : `Retired ${activeEdge.invalidated_at || ""}`}
+            </span>
+          </div>
+          <div className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)", marginTop: "6px" }}>
+            Filed: {activeEdge.event_time ? activeEdge.event_time.slice(0, 10) : "10-K disclosure"}
+            {Object.keys(activeEdge.properties || {}).length > 0
+              ? ` · ${Object.entries(activeEdge.properties)
+                  .slice(0, 4)
+                  .map(([k, v]) => `${k}: ${String(v)}`)
+                  .join(" · ")}`
+              : ""}
+          </div>
+        </div>
+      )}
 
       {selectedNode && (
         <div className="v-well" style={{ marginTop: "var(--space-sm)" }}>
@@ -382,10 +426,22 @@ export function EvidenceGraph({ nodes, edges, pathSteps = [] }: Props) {
           </div>
           {connectedEdges.length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-xs)", marginTop: "var(--space-xs)" }}>
-              {connectedEdges.slice(0, 4).map((ce, i) => (
-                <span key={i} className={`tag mono ${ce.is_current ? "tag--found" : "tag--muted"}`}>
+              {connectedEdges.slice(0, 6).map((ce, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className={`tag mono ${ce.is_current ? "tag--found" : "tag--retired"}`}
+                  style={{ cursor: "pointer", background: "transparent" }}
+                  onClick={() => {
+                    const idx = layout.visibleEdges.indexOf(ce);
+                    if (idx >= 0) {
+                      setSelectedId(null);
+                      setSelectedEdgeIdx(idx);
+                    }
+                  }}
+                >
                   {prettyFromId(ce.from)} --[{ce.type}]--&gt; {prettyFromId(ce.to)}
-                </span>
+                </button>
               ))}
             </div>
           )}

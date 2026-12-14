@@ -41,9 +41,9 @@ export function Layout() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const entities = health?.graph_counts ? Number(health.graph_counts.entities || 4368) : 4368;
-  const relations = health?.graph_counts ? Number(health.graph_counts.relations || 3422) : 3422;
-  const sources = health?.graph_counts ? Number(health.graph_counts.sources || 351) : 351;
+  const entities = health?.graph_counts?.entities != null ? Number(health.graph_counts.entities) : null;
+  const relations = health?.graph_counts?.relations != null ? Number(health.graph_counts.relations) : null;
+  const sources = health?.graph_counts?.sources != null ? Number(health.graph_counts.sources) : null;
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -58,36 +58,30 @@ export function Layout() {
               to="/workbench"
               className={({ isActive }) => `nav__link${isActive ? " nav__link--active" : ""}`}
             >
-              Workbench
-            </NavLink>
-            <NavLink
-              to="/benchmarks"
-              className={({ isActive }) => `nav__link${isActive ? " nav__link--active" : ""}`}
-            >
-              Prove It
+              Diligence Terminal
             </NavLink>
             <NavLink
               to="/explorer"
               className={({ isActive }) => `nav__link${isActive ? " nav__link--active" : ""}`}
             >
-              Explorer
+              Portfolios &amp; Filings
+            </NavLink>
+            <NavLink
+              to="/benchmarks"
+              className={({ isActive }) => `nav__link${isActive ? " nav__link--active" : ""}`}
+            >
+              Benchmarks
             </NavLink>
             <NavLink
               to="/docs"
               className={({ isActive }) => `nav__link${isActive ? " nav__link--active" : ""}`}
             >
-              Docs
-            </NavLink>
-            <NavLink
-              to="/pitch"
-              className={({ isActive }) => `nav__link${isActive ? " nav__link--active" : ""}`}
-            >
-              Pitch
+              API &amp; MCP
             </NavLink>
           </nav>
 
           <div className="nav__end">
-            <span className="nav__status mono-num" title="HydraDB 0.5.0 live connection">
+            <span className="nav__status mono-num" title="Live SEC 10-K Graph Connection">
               <span
                 className="live-dot"
                 style={{
@@ -99,13 +93,18 @@ export function Layout() {
                 }}
               />
               {health?.hydradb_ready
-                ? `${health.namespace} · ${entities} nodes`
+                ? entities != null
+                  ? `${entities.toLocaleString()} entities live`
+                  : `${health.corpus_chunks.toLocaleString()} sections live`
                 : healthFailed
-                  ? "HydraDB offline"
-                  : "Connecting HydraDB…"}
+                  ? "Graph offline"
+                  : "Connecting…"}
             </span>
+            <Link to="/explorer?tab=ingest" className="btn btn--sm btn--line">
+              Ingest filing
+            </Link>
             <Link to="/workbench" className="btn btn--sm">
-              Run 10-K query
+              Open Terminal
             </Link>
           </div>
         </div>
@@ -122,17 +121,17 @@ export function Layout() {
           </div>
           <div className="foot__row">
             <span>
-              Kaya · HydraDB 0.5.0 + SelfGraph · FinReflectKG-MultiHopQA ·{" "}
-              {health?.hydradb_ready
-                ? `${entities.toLocaleString()} entities, ${relations.toLocaleString()} relations, ${sources} / ${health.corpus_chunks} chunks indexed`
-                : "Temporal SEC 10-K Graph"}
+              Kaya · SEC 10-K Temporal Graph Intelligence · Powered by HydraDB 0.5.0 &amp; SelfGraph ·{" "}
+              {health?.hydradb_ready && entities != null && relations != null
+                ? `${entities.toLocaleString()} entities, ${relations.toLocaleString()} relations, ${sources ?? health.corpus_chunks} / ${health.corpus_chunks} sections indexed`
+                : `${health?.corpus_chunks ?? 826} filing sections indexed`}
             </span>
             <div className="foot__links">
-              <Link to="/workbench">Workbench</Link>
-              <Link to="/benchmarks">Prove It</Link>
-              <Link to="/explorer">Explorer</Link>
-              <Link to="/docs">Docs</Link>
-              <Link to="/pitch">Pitch</Link>
+              <Link to="/workbench">Terminal</Link>
+              <Link to="/explorer">Portfolios</Link>
+              <Link to="/benchmarks">Benchmarks</Link>
+              <Link to="/docs">API &amp; MCP</Link>
+              <Link to="/pitch">Overview Deck</Link>
             </div>
           </div>
         </div>
