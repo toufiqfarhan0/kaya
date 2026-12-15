@@ -102,9 +102,12 @@ Kaya is a **temporal SEC Form 10-K knowledge graph and evaluation suite** built 
 
 ## Quick start
 
-Copy `.env.example` to `.env` and set `GEMINI_API_KEY`.
-
 ```bash
+# 0. Clone and configure environment
+git clone https://github.com/toufiqfarhan0/kaya.git
+cd kaya
+cp .env.example .env   # set GEMINI_API_KEY
+
 # 1. Start HydraDB 0.5.0
 docker compose up -d --wait hydradb
 
@@ -114,7 +117,7 @@ uv run python -m kaya.data download
 # 3. Ingest chronological FY2022 -> FY2024 10-K chunks into HydraDB (resumable)
 uv run python -m kaya.ingest
 
-# 4. Run benchmarks and generate docs/results.md
+# 4. Run benchmarks and generate docs/results.md (use --llm-n 0 for retrieval-only)
 uv run python -m eval.run_eval
 uv run python -m eval.report
 ```
