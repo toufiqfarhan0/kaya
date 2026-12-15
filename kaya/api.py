@@ -29,6 +29,56 @@ from .vector_rag import VectorIndex
 
 FRONTEND_DIST = ROOT_DIR / "frontend" / "dist"
 
+_ISSUER_ALIASES: dict[str, tuple[str, ...]] = {
+    "JPM": ("JPMORGAN", "J.P. MORGAN"),
+    "GS": ("GOLDMAN SACHS",),
+    "BLK": ("BLACKROCK",),
+    "MET": ("METLIFE",),
+    "COF": ("CAPITAL ONE",),
+    "INTC": ("INTEL",),
+    "NVDA": ("NVIDIA",),
+    "TXN": ("TEXAS INSTRUMENTS",),
+    "DUK": ("DUKE ENERGY",),
+    "NEE": ("NEXTERA",),
+    "XOM": ("EXXON", "EXXONMOBIL"),
+    "CAT": ("CATERPILLAR",),
+    "GE": ("GENERAL ELECTRIC", "GE AEROSPACE", "GE VERNOVA"),
+    "RTX": ("RAYTHEON", "PRATT & WHITNEY"),
+    "CMCSA": ("COMCAST", "NBCUNIVERSAL"),
+    "BA": ("BOEING",),
+    "BAC": ("BANK OF AMERICA",),
+    "MS": ("MORGAN STANLEY",),
+    "MSFT": ("MICROSOFT",),
+    "AAPL": ("APPLE",),
+    "GOOGL": ("ALPHABET", "GOOGLE"),
+    "AMZN": ("AMAZON",),
+    "CVX": ("CHEVRON",),
+    "PG": ("PROCTER",),
+}
+
+_TEMPORAL_BOILERPLATE: frozenset[str] = frozenset(
+    {"company", "the company", "corporation", "registrant", "issuer"}
+)
+
+
+def _is_retired_boilerplate(entity_sid: str | None, entity_name: str | None) -> bool:
+    """Return True when a retired relation endpoint is a generic placeholder node."""
+    sid_clean = str(entity_sid or "").rsplit(":", 1)[-1].replace("-", " ").replace("_", " ").strip().lower()
+    name_clean = re.sub(r"[-_]+", " ", str(entity_name or "")).strip().lower()
+    return sid_clean in _TEMPORAL_BOILERPLATE or name_clean in _TEMPORAL_BOILERPLATE
+
+
+def _entity_hay_matches_ticker(hay_upper: str, hay_norm_upper: str, ticker: str) -> bool:
+    """Match a ticker symbol or its issuer aliases against uppercased entity text."""
+    pat_t = rf"(?<![A-Z0-9]){re.escape(ticker)}(?![A-Z0-9])"
+    if re.search(pat_t, hay_upper) or re.search(pat_t, hay_norm_upper):
+        return True
+    for alias in _ISSUER_ALIASES.get(ticker, ()):
+        pat_a = rf"(?<![A-Z0-9]){re.escape(alias)}(?![A-Z0-9])"
+        if re.search(pat_a, hay_upper) or re.search(pat_a, hay_norm_upper):
+            return True
+    return False
+
 
 class AppState:
     chunks: ClassVar[list[FilingChunk]] = []
@@ -218,7 +268,7 @@ async def _ensure_hydradb_ready(timeout_s: float = 15.0) -> None:
         await asyncio.sleep(1.0)
     raise HTTPException(
         status_code=503,
-        detail="HydraDB store is still warming up on Render free tier; retry in a few seconds.",
+        detail="HydraDB store is still warming up; retry in a few seconds.",
         headers={"Retry-After": "5"},
     )
 
@@ -252,7 +302,7 @@ async def health():
 
 @app.get("/api/examples")
 def list_examples(limit: int = 12):
-    """Curated multi-hop examples over the 15-company cohort spanning 3-hop, cross-year, and cross-company chains."""
+    """Curated multi-hop examples over the 14-company cohort spanning 3-hop, cross-year, and cross-company chains."""
     _, cohort_qs = filter_cohort(state.chunks, state.questions)
     pool = cohort_qs or state.questions
     prioritized = sorted(
@@ -302,7 +352,7 @@ async def _safe_llm_answer(question: str, context: str):
     if state.llm is None:
         raise HTTPException(
             status_code=503,
-            detail="GEMINI_API_KEY is not configured; set it in .env or Render env vars for live synthesis.",
+            detail="GEMINI_API_KEY is not configured; set it in .env or environment variables for live synthesis.",
         )
     try:
         return await asyncio.to_thread(state.llm.answer, question, context)
@@ -312,7 +362,8 @@ async def _safe_llm_answer(question: str, context: str):
             detail="Gemini API rate limit reached across fallback models. Wait a few seconds and retry.",
         ) from exc
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"LLM synthesis failed: {exc}") from exc
+        logging.getLogger("kaya").exception("LLM synthesis failed")
+        raise HTTPException(status_code=503, detail=f"LLM synthesis failed: {str(exc).splitlines()[0][:200]}") from exc
 
 
 @app.post("/api/query")
@@ -326,7 +377,7 @@ async def run_query(req: QueryRequest):
 
     async def _run_kaya_arm() -> dict:
         engine = await _get_graph_engine()
-        gres = await engine.retrieve_evidence(req.question, as_of=req.as_of, include_answerability=False)
+        gres = await engine.retrieve_evidence(req.question, as_of=req.as_of, budget_tokens=4000, include_answerability=False)
         if gres.answerability == "not_answerable" and not gres.sources:
             return {
                 "answer": "Insufficient evidence in the ingested S&P 10-K graph to verify this claim.",
@@ -365,7 +416,7 @@ async def run_query(req: QueryRequest):
     async def _run_vector_arm() -> dict:
         assert state.vector_index is not None
         vhits, vlat = await asyncio.to_thread(state.vector_index.search_vector, req.question, 6)
-        vctx = state.vector_index.format_context(vhits, budget_tokens=3000)
+        vctx = state.vector_index.format_context(vhits, budget_tokens=4000)
         vreply = await _safe_llm_answer(req.question, vctx)
         return {
             "answer": vreply.text,
@@ -408,8 +459,8 @@ async def run_query(req: QueryRequest):
             out[key] = val
 
     if req.mode == "all":
-        hhits, hlat = state.vector_index.search_filtered_hybrid(req.question, top_k=6)
-        hctx = state.vector_index.format_context(hhits, budget_tokens=3000)
+        hhits, hlat = await asyncio.to_thread(state.vector_index.search_filtered_hybrid, req.question, 6)
+        hctx = state.vector_index.format_context(hhits, budget_tokens=4000)
         hreply = await _safe_llm_answer(req.question, hctx)
         out["filtered_hybrid_rag"] = {
             "answer": hreply.text,
@@ -541,46 +592,18 @@ async def get_portfolio(ticker: str | None = None):
                 read_only=True,
                 parameters={"ns": ns},
             )
-            _aliases = {
-                "JPM": ("JPMORGAN", "J.P. MORGAN"),
-                "GS": ("GOLDMAN SACHS",),
-                "BLK": ("BLACKROCK",),
-                "MET": ("METLIFE",),
-                "COF": ("CAPITAL ONE",),
-                "INTC": ("INTEL",),
-                "NVDA": ("NVIDIA",),
-                "TXN": ("TEXAS INSTRUMENTS",),
-                "DUK": ("DUKE ENERGY",),
-                "NEE": ("NEXTERA",),
-                "XOM": ("EXXON", "EXXONMOBIL"),
-                "CAT": ("CATERPILLAR",),
-                "GE": ("GENERAL ELECTRIC", "GE AEROSPACE", "GE VERNOVA"),
-                "RTX": ("RAYTHEON", "PRATT & WHITNEY"),
-                "CMCSA": ("COMCAST", "NBCUNIVERSAL"),
-                "BA": ("BOEING",),
-                "BAC": ("BANK OF AMERICA",),
-                "MS": ("MORGAN STANLEY",),
-                "MSFT": ("MICROSOFT",),
-                "AAPL": ("APPLE",),
-                "GOOGL": ("ALPHABET", "GOOGLE"),
-                "AMZN": ("AMAZON",),
-                "CVX": ("CHEVRON",),
-                "PG": ("PROCTER",),
-            }
             cols = res.get("columns", [])
             for row in res.get("rows", []):
                 rec = dict(zip(cols, row, strict=False))
-                hay = " ".join(
+                hay_upper = " ".join(
                     str(rec.get(k) or "")
                     for k in ("from_entity", "from_name", "to_entity", "to_name")
                 ).upper()
+                hay_norm_upper = re.sub(r"[^A-Z0-9]+", " ", hay_upper)
                 for t in by_ticker:
                     if len(retired_by_ticker[t]) >= 12:
                         continue
-                    matched = bool(re.search(rf"(?<![A-Z0-9]){re.escape(t)}(?![A-Z0-9])", hay))
-                    if not matched:
-                        matched = any(alias in hay for alias in _aliases.get(t, ()))
-                    if matched:
+                    if _entity_hay_matches_ticker(hay_upper, hay_norm_upper, t):
                         retired_by_ticker[t].append(rec)
         except Exception as exc:  # noqa: BLE001
             logging.getLogger(__name__).debug("Portfolio retired relation query skipped: %s", exc)
@@ -636,21 +659,22 @@ async def ingest_text_filing(req: IngestTextRequest):
     try:
         return await _register_live_ingest(new_chunks)
     except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=str(exc).splitlines()[0][:200]) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Live ingestion failed: {exc}") from exc
+        logging.getLogger("kaya").exception("Live ingestion failed")
+        raise HTTPException(status_code=500, detail=f"Live ingestion failed: {str(exc).splitlines()[0][:200]}") from exc
 
 
 @app.post("/api/ingest-file")
 async def ingest_file_filing(
     file: Annotated[UploadFile, File()],
-    ticker: Annotated[str, Form()],
-    fiscal_year: Annotated[int, Form()] = 2024,
+    ticker: Annotated[str, Form(min_length=1, max_length=12)],
+    fiscal_year: Annotated[int, Form(ge=2015, le=2030)] = 2024,
 ):
     """Ingest an uploaded PDF/TXT/MD filing live into HydraDB via SelfGraph."""
     if state.vector_index is None:
         raise HTTPException(status_code=503, detail="Backend still initializing")
-    raw = await file.read()
+    raw = await file.read(12_000_001)
     if not raw or len(raw) > 12_000_000:
         raise HTTPException(status_code=400, detail="File must be non-empty and under 12 MB.")
     filename = file.filename or f"{ticker.upper()}_10k_{fiscal_year}.txt"
@@ -670,9 +694,10 @@ async def ingest_file_filing(
     except HTTPException:
         raise
     except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail=str(exc).splitlines()[0][:200]) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"File ingestion failed: {exc}") from exc
+        logging.getLogger("kaya").exception("File ingestion failed")
+        raise HTTPException(status_code=500, detail=f"File ingestion failed: {str(exc).splitlines()[0][:200]}") from exc
 
 
 @app.post("/api/temporal-diff")
@@ -691,32 +716,35 @@ async def run_temporal_diff(req: TemporalDiffRequest):
     retired_cypher = (
         "MATCH (a:Entity {ns: $ns})-[r:RELATES]->(b) "
         "WHERE r.ns = $ns AND r.is_current = false "
-        "RETURN a.sid AS from_entity, r.etype AS relation, b.sid AS to_entity, "
-        "r.event_time AS event_time, r.invalidated_at AS invalidated_at LIMIT 120"
+        "RETURN a.sid AS from_entity, a.name AS from_name, r.etype AS relation, "
+        "b.sid AS to_entity, b.name AS to_name, "
+        "r.event_time AS event_time, r.invalidated_at AS invalidated_at LIMIT 400"
     )
     low_mem = os.getenv("KAYA_LOW_MEMORY") == "1"
-    earlier_res = await engine.retrieve_evidence(
-        req.question,
-        as_of=earlier_iso,
-        depth=1 if low_mem else 2,
-        k=5 if low_mem else 6,
-        budget_tokens=2000 if low_mem else 2500,
-        include_historical_subwalks=False,
-        include_passage_fallback=not low_mem,
-        include_path=False,
-    )
-    later_res = await engine.retrieve_evidence(
-        req.question,
-        as_of=later_iso,
-        depth=1 if low_mem else 2,
-        k=5 if low_mem else 6,
-        budget_tokens=2000 if low_mem else 2500,
-        include_historical_subwalks=False,
-        include_passage_fallback=not low_mem,
-        include_path=False,
-    )
-    retired_res = await asyncio.to_thread(
-        client.query, retired_cypher, read_only=True, parameters={"ns": ns}
+    earlier_res, later_res, retired_res = await asyncio.gather(
+        engine.retrieve_evidence(
+            req.question,
+            as_of=earlier_iso,
+            depth=1 if low_mem else 2,
+            k=5 if low_mem else 6,
+            budget_tokens=2000 if low_mem else 2500,
+            include_historical_subwalks=False,
+            include_passage_fallback=not low_mem,
+            include_path=False,
+        ),
+        engine.retrieve_evidence(
+            req.question,
+            as_of=later_iso,
+            depth=1 if low_mem else 2,
+            k=5 if low_mem else 6,
+            budget_tokens=2000 if low_mem else 2500,
+            include_historical_subwalks=False,
+            include_passage_fallback=not low_mem,
+            include_path=False,
+        ),
+        asyncio.to_thread(
+            client.query, retired_cypher, read_only=True, parameters={"ns": ns}
+        ),
     )
 
     earlier_edges = {e["id"]: e for e in earlier_res.edges}
@@ -725,32 +753,74 @@ async def run_temporal_diff(req: TemporalDiffRequest):
     added_or_current = [e for e in later_res.edges if e["id"] not in earlier_edges and e.get("is_current", True)]
     persisted = [e for e in later_res.edges if e["id"] in earlier_edges and e.get("is_current", True)]
 
+    target_tickers: list[str] = []
+    if req.ticker and req.ticker.strip():
+        target_tickers.append(req.ticker.strip().upper())
+    for t in engine._detect_query_tickers(req.question):
+        if t not in target_tickers:
+            target_tickers.append(t)
+    q_upper = req.question.upper()
+    q_norm_upper = re.sub(r"[^A-Z0-9]+", " ", q_upper)
+    for t in _ISSUER_ALIASES:
+        if t not in target_tickers and _entity_hay_matches_ticker(q_upper, q_norm_upper, t):
+            target_tickers.append(t)
+
     terms = [t.lower() for t in re.findall(r"[A-Za-z]{2,}", f"{req.ticker or ''} {req.question}") if len(t) >= 3]
     retired_cols = retired_res.get("columns", [])
     retired_global: list[dict] = []
     for row in retired_res.get("rows", []):
         rec = dict(zip(retired_cols, row, strict=False))
-        hay = f"{rec.get('from_entity', '')} {rec.get('relation', '')} {rec.get('to_entity', '')}".lower()
-        score = sum(1 for tok in terms if tok in hay)
-        if req.ticker and req.ticker.lower() in hay:
-            score += 5
+        if _is_retired_boilerplate(rec.get("from_entity"), rec.get("from_name")) or _is_retired_boilerplate(
+            rec.get("to_entity"), rec.get("to_name")
+        ):
+            continue
+        entity_hay = " ".join(
+            str(rec.get(k) or "") for k in ("from_entity", "from_name", "to_entity", "to_name")
+        )
+        hay_upper = entity_hay.upper()
+        hay_norm_upper = re.sub(r"[^A-Z0-9]+", " ", hay_upper)
+        hay_lower = f"{entity_hay} {rec.get('relation', '')}".lower()
+        ticker_hit = any(_entity_hay_matches_ticker(hay_upper, hay_norm_upper, t) for t in target_tickers)
+        score = sum(1 for tok in terms if tok in hay_lower)
+        if ticker_hit:
+            score += 10
+        rec["_ticker_hit"] = ticker_hit
         rec["_match"] = score
         retired_global.append(rec)
-    retired_global.sort(key=lambda r: (-r["_match"], str(r.get("invalidated_at") or "")))
-    matched_retired = [{k: v for k, v in r.items() if k != "_match"} for r in retired_global if r["_match"] > 0][:12]
-    if not matched_retired:
-        matched_retired = [{k: v for k, v in r.items() if k != "_match"} for r in retired_global[:8]]
+
+    retired_global.sort(key=lambda r: (-int(r["_ticker_hit"]), -r["_match"], str(r.get("invalidated_at") or "")))
+    if target_tickers:
+        matched_retired = [
+            {k: v for k, v in r.items() if k not in ("_match", "_ticker_hit")}
+            for r in retired_global
+            if r["_ticker_hit"]
+        ][:12]
+    else:
+        matched_retired = [
+            {k: v for k, v in r.items() if k not in ("_match", "_ticker_hit")}
+            for r in retired_global
+            if r["_match"] > 0
+        ][:12]
+        if not matched_retired:
+            matched_retired = [
+                {k: v for k, v in r.items() if k not in ("_match", "_ticker_hit")}
+                for r in retired_global[:8]
+            ]
 
     summary_text = ""
     llm_ms = 0.0
     cost_usd = 0.0
     if req.include_synthesis and state.llm is not None:
+        earlier_ctx = re.sub(r"(?m)^\[(\d+)\]\s+", r"[A\1] ", earlier_res.context[:5500])
+        later_ctx = re.sub(r"(?m)^\[(\d+)\]\s+", r"[B\1] ", later_res.context[:5500])
         diff_prompt = (
             f"Question: {req.question}\n\n"
-            f"Compare what the SEC 10-K temporal graph recorded AS OF {earlier_iso} versus CURRENT.\n"
-            "Call out facts, debt limits, risks, or ownership links that were retired/superseded vs newly active.\n\n"
-            f"--- SNAPSHOT A ({earlier_iso}) ---\n{earlier_res.context[:5500]}\n\n"
-            f"--- SNAPSHOT B ({later_iso or 'CURRENT FY2024'}) ---\n{later_res.context[:5500]}"
+            f"Compare what the SEC 10-K temporal graph recorded AS OF {earlier_iso} versus {later_iso or 'CURRENT'}.\n"
+            "Call out facts, debt limits, risks, or ownership links that were retired/superseded vs newly active.\n"
+            "Cite Snapshot A evidence inline as [A1], [A2], ... and Snapshot B evidence as [B1], [B2], ..., "
+            "or cite (filing, page, FY) explicitly so footnotes never collide.\n\n"
+            f"--- SNAPSHOT A ({earlier_iso}) ---\n{earlier_ctx}\n\n"
+            f"--- SNAPSHOT B ({later_iso or 'CURRENT FY2024'}) ---\n{later_ctx}"
         )
         try:
             reply = await _safe_llm_answer(req.question, diff_prompt)
@@ -801,7 +871,7 @@ async def run_cypher(req: CypherRequest):
         res = await asyncio.to_thread(client.query, req.query, read_only=True)
         return res
     except Exception as exc:
-        raise HTTPException(status_code=400, detail={"message": str(exc)}) from exc
+        raise HTTPException(status_code=400, detail={"message": str(exc).splitlines()[0][:200]}) from exc
 
 
 if FRONTEND_DIST.exists():
@@ -809,10 +879,12 @@ if FRONTEND_DIST.exists():
     if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
 
+    _dist_root = FRONTEND_DIST.resolve()
+
     @app.get("/{full_path:path}")
     async def spa_fallback(full_path: str):
-        candidate = FRONTEND_DIST / full_path
-        if full_path and candidate.exists() and candidate.is_file():
+        candidate = (_dist_root / full_path).resolve()
+        if full_path and candidate.is_relative_to(_dist_root) and candidate.exists() and candidate.is_file():
             headers = {"Cache-Control": "no-cache, must-revalidate"} if candidate.name == "index.html" else None
             return FileResponse(candidate, headers=headers)
         return FileResponse(

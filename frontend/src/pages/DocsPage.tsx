@@ -60,7 +60,7 @@ function buildDocSections(benchData: Record<string, unknown> | null): DocSection
           bullets: [
             `Corpus & live ingestion (kaya/ingest.py): indexes FinReflectKG-MultiHopQA S&P 100 Form 10-K filings (${String(chunksIngested)} / ${String(chunksTotal)} total dataset chunks; ${String(chunksScoped)} / ${String(chunksScoped)} cohort chunks) chronologically across FY2022–FY2024 with SelfGraph contradiction="supersede", resolver="exact", and BAAI/bge-small-en-v1.5 entity vectors. New PDF and text filings uploaded in the app flow through the same pipeline via /api/ingest and /api/ingest-file.`,
             "Financial ontology (kaya/db.py): 10 entity types (ORG, COMP, ORG_REG, PERSON, SEGMENT, FIN_INST, FIN_METRIC, RISK_FACTOR, PRODUCT, GPE) and 10 typed relations (HAS_STAKE_IN, OPERATES, DISCLOSES, REGULATES, MEMBER_OF, ISSUES, PARTNERS_WITH, INVESTS_IN, IMPACTS, LOCATED_IN).",
-            "Graph retrieval & sub-chunk resolution (kaya/graph_rag.py): runs dual-seed Personalized PageRank (embeddings + synonyms) plus targeted cross-company & temporal arms (budget_tokens=4500), resolves SourceVersion sub-chunk IDs (sv:...) back to canonical [Filing, Page, Chunk] citations, reranks strictly within HydraDB candidates via RRF, and preserves at least two distinct issuers on comparison queries.",
+            "Graph retrieval & sub-chunk resolution (kaya/graph_rag.py): runs dual-seed Personalized PageRank (embeddings + synonyms) plus targeted cross-company & temporal arms (budget_tokens=4000), resolves SourceVersion sub-chunk IDs (sv:...) back to canonical [Filing, Page, Chunk] citations, reranks strictly within HydraDB candidates via RRF, and preserves at least two distinct issuers on comparison queries.",
             `Equal-context synthesis (kaya/llm.py): sends up to top_k=6 cited 10-K excerpts (4,000-token parity via o200k_base across all systems) plus verified HydraDB shortest paths to ${llmModel}, rendering inline bracketed [1] citations and structured Markdown tables.`,
           ],
         },
@@ -72,7 +72,7 @@ kaya/ingest.py       # Chronological FY2022–FY2024 ingestion + live pypdf/text
 kaya/graph_rag.py    # Dual-seed PPR, SourceVersion resolver, RRF rerank & PathStep extraction
 kaya/vector_rag.py   # Fair Vector RAG, Filtered Hybrid RAG & live add_chunks() indexing
 kaya/guard.py        # Read-only OpenCypher validator blocking CREATE/MERGE/DELETE/SET
-kaya/mcp_server.py   # FastMCP stdio server (health, schema, list_portfolio, trace_question, cypher)
+kaya/mcp_server.py   # FastMCP stdio server (health, schema, list_portfolio, check_answerable, trace_question, cypher)
 eval/run_eval.py     # Reproducible make eval runner generating benchmark.json & docs/results.md`,
         },
       ],
@@ -85,7 +85,7 @@ eval/run_eval.py     # Reproducible make eval runner generating benchmark.json &
         {
           heading: `Live Eval Readout (N=${String(retN)} retrieval, N=${String(e2eN)} E2E)`,
           paragraphs: [
-            `Dataset: domyn/FinMultiHopQA official test split filtered deterministically to our pre-committed 15-company / 5-sector cohort (${String(chunksScoped)} chunks, ${String(retN)} complete multi-hop test questions). Embedder: BAAI/bge-small-en-v1.5. Generator LLM: ${llmModel}. Top-K: 6. Equal 4,000-token prompt parity across all three arms.`,
+            `Dataset: domyn/FinMultiHopQA official test split filtered deterministically to our pre-committed 14-company / 5-sector cohort (COHORT_TICKERS; ${String(chunksScoped)} chunks, ${String(retN)} complete multi-hop test questions). Embedder: BAAI/bge-small-en-v1.5. Generator LLM: ${llmModel}. Top-K: 6. Equal 4,000-token prompt parity across all three arms.`,
           ],
           bullets: [
             `Retrieval Hop-Complete Recall@6 (N=${String(retN)}): Kaya ${pct(retK?.hop_complete_recall)} (mean hop ${pct(retK?.mean_hop_recall)}) vs Filtered Hybrid ${pct(retH?.hop_complete_recall)} (${pct(retH?.mean_hop_recall)}) vs Plain Vector ${pct(retV?.hop_complete_recall)} (${pct(retV?.mean_hop_recall)}).`,
@@ -154,8 +154,8 @@ GET  /api/portfolio    # Covered tickers, filing years, and superseded edge aler
 GET  /api/examples     # FinReflectKG-MultiHopQA test questions & gold sources
 POST /api/query        # Run Kaya vs Vector RAG concurrently (mode: compare|kaya|vector)
 POST /api/temporal-diff # Compare as_of state at two fiscal dates side by side
-POST /api/ingest       # Ingest raw filing text live into HydraDB + VectorIndex
-POST /api/ingest-file  # Upload PDF/TXT/MD filing via pypdf -> SelfGraph supersede
+POST /api/ingest       # Ingest raw filing text (ticker, fiscal_year, title, text) live into HydraDB + VectorIndex
+POST /api/ingest-file  # Upload PDF/TXT/MD filing (file, ticker, fiscal_year) via pypdf -> SelfGraph supersede
 GET  /api/corpus       # Search & paginate chunks (q, ticker, year, offset, limit)
 GET  /api/benchmarks   # eval/results/benchmark.json + baselines + load metrics
 POST /api/cypher       # Guarded read-only OpenCypher via kaya/guard.py`,

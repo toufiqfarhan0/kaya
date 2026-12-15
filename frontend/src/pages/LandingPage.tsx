@@ -585,7 +585,7 @@ export function LandingPage() {
                 </p>
                 <ul className="plan__list">
                   <li><span>Every claim links to [Filing, Page, Chunk] IDs</span></li>
-                  <li><span>Missing-metric checks run before answer synthesis</span></li>
+                  <li><span>Dual-seed PPR coverage gate + FastMCP check_answerable()</span></li>
                   <li><span>Read-only Cypher guard prevents graph mutation</span></li>
                 </ul>
               </div>

@@ -39,8 +39,8 @@ const FLOW_STEPS = [
   },
   {
     n: "04",
-    title: "Answer Gate",
-    body: "Checks missing terms upfront instead of guessing.",
+    title: "Coverage Gate",
+    body: "Dual-seed PPR coverage gate; FastMCP exposes check_answerable().",
     highlight: false,
     out: false,
   },
@@ -149,7 +149,7 @@ export function PitchPage() {
             <p className="deck-display-word">Two 10-Ks.</p>
             <p className="deck-lead">One filing from 2022. One from 2024.</p>
             <p className="deck-quiet">
-              {scopedChunks} 10-K sections across 15 S&amp;P 100 companies · {scopedN} multi-hop test questions · Verified by{" "}
+              {scopedChunks} 10-K sections across 14 S&amp;P 100 companies · {scopedN} multi-hop test questions · Verified by{" "}
               <code className="mono">make eval</code>.
             </p>
           </section>

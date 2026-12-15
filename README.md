@@ -1,8 +1,8 @@
 # Kaya
 
-Reading multiple 200-page SEC Form 10-K filings side by side by hand takes analysts hours. Regular AI search ("Vector RAG") grabs isolated paragraphs that *sound* alike—so it confuses peer companies that both call themselves `"the Company"`, or quotes a retired 2022 loan agreement as if it were still active today.
+Reading multiple 200-page SEC Form 10-K filings by hand takes analysts hours. Flat vector search ("Vector RAG") grabs isolated paragraphs that *sound* alike. That causes two failures: it confuses peer companies that both call themselves `"the Company"`, and it quotes a retired 2022 loan agreement as if it were active today.
 
-**Kaya** fixes that workflow for **credit risk analysts**, **M&A diligence associates**, and **fintech AI engineers**. Ask a multi-filing question (with an optional historical `as_of` date) and Kaya walks a dated **HydraDB `0.5.0`** entity graph built by **SelfGraph** to return a cited answer, its interactive proof path, retired vs active disclosures, and a head-to-head comparison against Vector RAG on the exact same text and Gemini LLM.
+Kaya fixes that workflow for credit risk analysts, M&A diligence associates, and fintech AI engineers. Ask a multi-filing question (with an optional historical `as_of` date) and Kaya walks a dated HydraDB `0.5.0` entity graph built by SelfGraph. It returns a cited answer, an interactive proof path, retired vs active disclosures, and a head-to-head comparison against Vector RAG on the exact same text and Gemini LLM.
 
 Live local app: `http://127.0.0.1:8000/` · Workbench: `/workbench` · Benchmarks: `/benchmarks` · Explorer: `/explorer` · Docs: `/docs` · Pitch: `/pitch`.
 
@@ -46,19 +46,19 @@ Kaya is a **temporal SEC Form 10-K knowledge graph and evaluation suite** built 
 
 ## Who it is for
 
-- **Credit and covenant risk analysts (buy-side & commercial banking)** — cross-check Item 7 liquidity notes and debt footnotes across multi-year 10-K filings to verify whether bridge loans or guarantees expired or amended.
-- **M&A and corporate development diligence teams** — trace indirect ownership stakes, joint ventures, and peer accounting policy allocations across separate issuers where flat vector search hits boilerplate collisions.
-- **Equity research teams building MCP copilots** — plug read-only guarded OpenCypher and path-tracing tools (`kaya/mcp_server.py`) into internal analyst agents without risking graph writes or uncited hallucinations.
-- **Evaluators verifying graph vs vector gains** — inspect deterministic Hop-Complete Recall@6, E2E graded accuracy, cost per question, and p50/p95 latencies from raw public filings via one reproducible command (`make eval`).
+- Credit and covenant risk analysts (buy-side and commercial banking) cross-check Item 7 liquidity notes and debt footnotes across multi-year 10-K filings to verify whether bridge loans or guarantees expired or amended.
+- M&A and corporate development diligence teams trace indirect ownership stakes, joint ventures, and peer accounting allocations across separate issuers where flat vector search hits boilerplate collisions.
+- Equity research teams building MCP copilots plug read-only guarded OpenCypher and path-tracing tools (`kaya/mcp_server.py`) into internal analyst agents without risking graph writes or uncited claims.
+- Evaluators verifying graph vs vector gains inspect deterministic Hop-Complete Recall@6, E2E graded accuracy, cost per question, and p50/p95 latencies from raw public filings via one reproducible command (`make eval`).
 
 ## Prove It hackathon fit
 
 | Hackathon rule | How Kaya meets it | Where |
 | --- | --- | --- |
-| **One rule (HydraDB + SelfGraph)** | Runs HydraDB `0.5.0` over Bolt/HTTP with SelfGraph `insert.text(..., contradiction="supersede", resolver="exact")` extracting `4,368` entities and `3,422` relations across `351` indexed 10-K sources (`316 / 316` cohort chunks), plus live PDF/text upload ingestion (`/api/ingest*`). | [`kaya/db.py`](kaya/db.py), [`kaya/ingest.py`](kaya/ingest.py) |
+| **One rule (HydraDB + SelfGraph)** | Runs HydraDB `0.5.0` over Bolt/HTTP with SelfGraph `insert.text(..., contradiction="supersede", resolver="exact")` extracting `4,368` entities and `3,742` typed relations (`316` retired `is_current=false` + `3,426` active) across `351` indexed 10-K sources (`316 / 316` cohort chunks), plus live PDF/text upload ingestion (`/api/ingest*`). | [`kaya/db.py`](kaya/db.py), [`kaya/ingest.py`](kaya/ingest.py) |
 | **Industry + source proof** | Finance (S&P 100 Form 10-K filings). Every Workbench response prints rendered tables, inline `[1]` source pills, shortest path steps, interactive SVG subgraph, one-click IC Audit Memo export, and `[Filing, Page, Chunk]` cards. | [`kaya/graph_rag.py`](kaya/graph_rag.py), [`WorkbenchPage.tsx`](frontend/src/pages/WorkbenchPage.tsx) |
-| **Public benchmark & fair LLM comparison** | `FinReflectKG-MultiHopQA` (`finreflectkg/finreflectkg-multihopqa` curated `555`-question evaluation-only release aligned with `domyn/FinMultiHopQA` `test`, zero train split/Q&A tuning; evaluated exhaustively on our pre-committed `15`-company / `5`-sector cohort: `316` chunks, `208` complete multi-hop questions). Same `BAAI/bge-small-en-v1.5` embedder, `top_k=6`, `4,000`-token parity, and `gemini-3.5-flash-lite` across all arms. | [`eval/README.md`](eval/README.md), [`docs/results.md`](docs/results.md) |
-| **Go-to-market** | Credit, M&A, and MCP buyer workflows targeting workflows currently served by \$1,000–\$3,000/seat research terminals. | [`docs/gtm.md`](docs/gtm.md), `/` workflows |
+| **Public benchmark & fair LLM comparison** | `FinReflectKG-MultiHopQA` (`finreflectkg/finreflectkg-multihopqa` curated `555`-question evaluation-only release aligned with `domyn/FinMultiHopQA` `test`, zero train split/Q&A tuning). Evaluated exhaustively on our pre-committed `14`-company / `5`-sector cohort (`316` chunks, `208` complete multi-hop questions). Same `BAAI/bge-small-en-v1.5` embedder, `top_k=6`, `4,000`-token parity, and `gemini-3.5-flash-lite` across all arms. | [`eval/README.md`](eval/README.md), [`docs/results.md`](docs/results.md) |
+| **Go-to-market** | Credit, M&A, and MCP buyer workflows targeting diligence workflows currently served by \$1,000–\$3,000/seat research terminals. | [`docs/gtm.md`](docs/gtm.md), `/` workflows |
 
 ## Important links
 
@@ -140,15 +140,15 @@ make eval
 
 ### Judge the numbers in 90 seconds
 
-Verified numbers from [`docs/results.md`](docs/results.md) and [`eval/results/benchmark.json`](eval/results/benchmark.json) across the pre-committed **15-company / 5-sector cohort** (`316` chunks, `208` complete multi-hop test questions, `N=45` stratified E2E QA, identical `4,000`-token budget and `gemini-3.5-flash-lite`):
+Verified numbers from [`docs/results.md`](docs/results.md) and [`eval/results/benchmark.json`](eval/results/benchmark.json) across the pre-committed **14-company / 5-sector cohort** (`316` chunks, `208` complete multi-hop test questions, `N=45` stratified E2E QA, identical `4,000`-token `o200k_base` budget and `gemini-3.5-flash-lite`):
 
 | Metric | Kaya (SelfGraph + HydraDB) | Plain Vector RAG | Filtered Hybrid RAG |
 | --- | ---: | ---: | ---: |
 | **Hop-Complete Recall@6 (`N=208`)** | **35.1%** (`67.4%` mean hop) | 16.8% (`47.4%`) | 26.4% (`59.4%`) |
-| **2-Hop Recall@6** | **44.1%** | 20.6% | 34.3% |
-| **3-Hop Multi-Filing Recall@6** | **26.4%** | 13.2% | 18.9% |
-| **Cross-Company Recall@6** | **29.4%** | 17.6% | 17.6% |
-| **Cross-Year Same-Company Recall@6** | **37.9%** | 14.6% | 20.4% |
+| **2-Hop Recall@6 (`N=102`)** | **44.1%** | 20.6% | 34.3% |
+| **3-Hop Multi-Filing Recall@6 (`N=106`)** | **26.4%** | 13.2% | 18.9% |
+| **Cross-Company Recall@6 (`N=17`)** | **29.4%** | 17.6% | 17.6% |
+| **Cross-Year Same-Company Recall@6 (`N=103`)** | **37.9%** | 14.6% | 20.4% |
 | **End-to-End Accuracy (`N=45`)** | **26.7%** (`[15.6%, 40.0%]` CI) | 24.4% (`[13.3%, 37.8%]`) | 24.4% (`[13.3%, 37.8%]`) |
 | **Mean Graded Score (w/ Partial, `N=45`)** | **37.8%** | 30.0% | 32.2% |
 | **LLM Cost / Question** | \$0.00040 | \$0.00038 | \$0.00039 |
@@ -156,16 +156,16 @@ Verified numbers from [`docs/results.md`](docs/results.md) and [`eval/results/be
 
 ### The failures Kaya caught and fixed
 
-1. **`SourceVersion` sub-chunk drops (`sv_to_sid`):** SelfGraph splits long markdown 10-Ks into child `SourceVersion` nodes (`sv:<hash>:chunk:1..N`) without repeating the parent `[source_id]` header. Querying `MATCH (sv:SourceVersion {ns: $ns}) RETURN sv.sid, sv.source_id` resolved sub-chunks cleanly back to `[Filing, Page, Chunk]` citations.
-2. **Boilerplate hub collapse (`resolver="fuzzy"`):** Under fuzzy matching, phrases such as `"the Company"` and `"Corporation"` merged unrelated banks and semiconductor issuers into single mega-hubs (`org:aig`). Switching to namespace `kaya_v2` with `resolver="exact"`, alias blocklists, and `BAAI/bge-small-en-v1.5` node vectors restored separate per-company subgraphs.
-3. **Short ticker starvation & unbounded path latency:** Queries referencing exact tickers (`INTC`, `NVDA`, `GS`, `JPM`) dropped recall under embedding-only seeding, while concurrent embedding PPR walks over historical years spiked tail latency. Pairing `seeds="embeddings"` with `seeds="synonyms"`, cross-company RRF reranking strictly within HydraDB candidates, fast synonym historical `as_of` walks, and `find_path(..., timeout=4.0)` in [`kaya/graph_rag.py`](kaya/graph_rag.py) lifted Cross-Company Recall@6 (`+11.8 pts`) while cutting p50 E2E latency nearly in half (`22.3 s` to `12.2 s`).
-4. **`PathStep` attribute mismatch & prompt truncation:** SelfGraph stores path endpoints on `step.relation.from_entity` and `step.relation.to_entity`, not directly on `step`. Ordering raw `VERIFIED 10-K SOURCES:` before compact `HYDRADB GRAPH PATHS:` kept numerical footnotes intact under LLM output limits.
+1. `SourceVersion` sub-chunk drops (`sv_to_sid`): SelfGraph splits long markdown 10-Ks into child `SourceVersion` nodes (`sv:<hash>:chunk:1..N`) without repeating the parent `[source_id]` header. Querying `MATCH (sv:SourceVersion {ns: $ns}) RETURN sv.sid, sv.source_id` resolved sub-chunks cleanly back to `[Filing, Page, Chunk]` citations.
+2. Boilerplate hub collapse (`resolver="fuzzy"`): Under fuzzy matching, phrases such as `"the Company"` and `"Corporation"` merged unrelated banks and semiconductor issuers into single mega-hubs (`org:aig`). Switching to namespace `kaya_v2` with `resolver="exact"`, alias blocklists, and `BAAI/bge-small-en-v1.5` node vectors restored separate per-company subgraphs.
+3. Short ticker starvation and unbounded path latency: Queries naming exact tickers (`INTC`, `NVDA`, `GS`, `JPM`) dropped recall under embedding-only seeding, while concurrent embedding PPR walks over historical years spiked tail latency. Pairing `seeds="embeddings"` with `seeds="synonyms"`, cross-company RRF reranking strictly within HydraDB candidates, fast synonym historical `as_of` walks, and `find_path(..., timeout=4.0)` in [`kaya/graph_rag.py`](kaya/graph_rag.py) lifted Cross-Company Recall@6 (`+11.8 pts`) and cut p50 E2E latency nearly in half (`22.3 s` to `12.2 s`).
+4. `PathStep` attribute mismatch and prompt truncation: SelfGraph stores path endpoints on `step.relation.from_entity` and `step.relation.to_entity`, not directly on `step`. Ordering raw `VERIFIED 10-K SOURCES:` before compact `HYDRADB GRAPH PATHS:` kept numerical footnotes intact under LLM output limits.
 
 ### How this meets the bar
 
-- **Fair same-text, same-LLM test:** [`eval/run_eval.py`](eval/run_eval.py) evaluates Plain Vector RAG, Metadata-Filtered Hybrid RAG (`bge-small + BM25 + ticker/year filters`), and Kaya over the exact same ingested chunk set (`eval_chunks`) with the same Gemini synthesis and grader calls.
-- **Deterministic retrieval scoring:** Gold answers carry exact `[Filing, Page, Chunk]` source IDs so Hop-Complete Recall@6 requires zero LLM judges.
-- **Checks & Tests:** Run lint, unit tests, and live HydraDB integration suites via:
+- Fair same-text, same-LLM test: [`eval/run_eval.py`](eval/run_eval.py) evaluates Plain Vector RAG, Metadata-Filtered Hybrid RAG (`bge-small + BM25 + ticker/year filters`), and Kaya over the exact same ingested chunk set (`eval_chunks`) with the same Gemini synthesis and grader calls.
+- Deterministic retrieval scoring: Gold answers carry exact `[Filing, Page, Chunk]` source IDs so Hop-Complete Recall@6 requires zero LLM judges.
+- Checks and tests: Run lint, unit tests, and live HydraDB integration suites via:
 
 ```bash
 make doctor
@@ -174,8 +174,8 @@ uv run pytest tests -m integration -v
 
 ### Honesty: limitations
 
-- **Pre-committed 15-company / 5-sector cohort (`316 / 826` chunks, `208` complete test questions):** `FinReflectKG-MultiHopQA` is a curated `555`-question evaluation-only release (`zero` train split; `kaya/ingest.py` reads raw filing text only with zero visibility into test questions). To fit free-tier extraction limits without cherry-picking, we pre-committed 15 diverse S&P 100 issuers (`BLK, CAT, CMCSA, COF, DUK, GE, GS, INTC, JPM, MET, NEE, NVDA, RTX, TXN, XOM`) across 5 GICS sectors chronologically (`316 / 316` ingested cleanly + 35 earlier non-cohort chunks = `351` total sources in `kaya_v2`) and scored all `208` test questions touching that cohort (plus `--scope all` for all `555`).
-- **Latency & confidence intervals:** Graph traversal takes `8.77 s` p50 retrieval (`12.20 s` p50 E2E) versus `25.1 ms` flat FAISS, trading speed for **+23.3 pts Cross-Year (`37.9%` vs `14.6%`)**, **+11.8 pts Cross-Company (`29.4%` vs `17.6%`)**, and **+7.8 pts E2E Mean Score (`37.8%` vs `30.0%`)**. Bootstrap 95% confidence intervals over `N=45` (`[15.6%, 40.0%]`) still overlap on strict accuracy (`26.7%` vs `24.4%`).
+- Pre-committed 14-company / 5-sector cohort (`316 / 826` chunks, `208` complete test questions): `FinReflectKG-MultiHopQA` is a curated `555`-question evaluation-only release across `68` issuers and `157` filings (`zero` train split). `kaya/ingest.py` reads raw filing text only, with zero visibility into test questions. To fit free-tier extraction limits without cherry-picking, we pre-committed 14 S&P 100 issuers (`Financials: JPM, GS, BLK, MET, COF`; `Semiconductors: INTC, NVDA, TXN`; `Energy & Utilities: DUK, NEE`; `Industrials & Defense: CAT, GE, RTX`; `Media & Telecom: CMCSA`) chronologically (`316 / 316` cohort chunks + `35` earlier non-cohort chunks = `351` total sources in `kaya_v2`). We scored all `208` cohort test questions (and support `--scope all` for all `555`).
+- Latency and confidence intervals: Graph traversal takes `8,769.4 ms` (`8.77 s`) p50 retrieval (`12,195 ms` p50 E2E, `24,675 ms` p95) versus `25.1 ms` flat FAISS (`1,752 ms` p50 E2E). That trades speed for +23.3 pts Cross-Year (`37.9%` vs `14.6%`), +11.8 pts Cross-Company (`29.4%` vs `17.6%`), and +7.8 pts E2E Mean Score (`37.8%` vs `30.0%`). Bootstrap 95% confidence intervals over `N=45` (`[15.6%, 40.0%]` vs `[13.3%, 37.8%]`) still overlap on strict accuracy (`26.7%` vs `24.4%`).
 
 ## How it works
 
@@ -183,7 +183,7 @@ uv run pytest tests -m integration -v
 SEC 10-K JSON  ->  kaya/ingest.py (FY2022 -> FY2024, contradiction="supersede", resolver="exact")
                         |
                         v
-                   HydraDB 0.5.0 (kaya_v2: 4,368 entities, 3,422 relations, 351 sources)
+                   HydraDB 0.5.0 (kaya_v2: 4,368 entities, 3,742 relations [316 retired + 3,426 active], 351 sources)
                         |
    Query + as_of  --->  Dual-seed PPR (embeddings + synonyms) -> find_path()
                         |                                             |
@@ -197,7 +197,7 @@ SEC 10-K JSON  ->  kaya/ingest.py (FY2022 -> FY2024, contradiction="supersede", 
 
 ### Dual-seed PPR & path lifecycle
 
-[`KayaGraphEngine.retrieve_evidence()`](kaya/graph_rag.py) runs Personalized PageRank (`strategy="ppr"`) with both semantic (`seeds="embeddings"`) and lexical (`seeds="synonyms"`) seeds, queries `as_of` timestamps when historical fiscal years are detected, fills up to `6` source passages, and serializes `PathStep` chains while avoiding per-query full-table `check_answerable()` scans.
+[`KayaGraphEngine.retrieve_evidence()`](kaya/graph_rag.py) runs dual-seed Personalized PageRank (`strategy="ppr"`) with semantic (`seeds="embeddings"`) and lexical (`seeds="synonyms"`) seeds on `/api/query`, queries `as_of` timestamps when historical fiscal years are detected, fills up to `6` source passages, and serializes `PathStep` chains. To avoid a `70.1 s` full-graph `AllVertexScan`, `check_answerable()` is omitted on default `/api/query` runs (`include_answerability=False`) and exposed via FastMCP (`check_answerable`, `trace_question`) or opt-in `include_answerability=True`.
 
 ### Fair Vector & Hybrid RAG comparison
 
@@ -213,7 +213,7 @@ SEC 10-K JSON  ->  kaya/ingest.py (FY2022 -> FY2024, contradiction="supersede", 
 | --- | --- | --- |
 | `/` | [`LandingPage.tsx`](frontend/src/pages/LandingPage.tsx) | Sweeping 3D 10-K point cloud, interactive layer switches, `as_of` section cut, split-sweep slider, `make eval` ledger, 3 analyst workflow breakdowns, 5-step flow strip, quick launcher. |
 | `/workbench` | [`WorkbenchPage.tsx`](frontend/src/pages/WorkbenchPage.tsx) | Diligence Brief + Compare vs Vector + **Temporal Audit (`as_of` diff)**, inline `[n]` citation pills jumping to Source `#n`, rendered Markdown financial tables, clickable nodes & edges ([`EvidenceGraph.tsx`](frontend/src/components/EvidenceGraph.tsx)), one-click **Export IC Memo**, Recent history. |
-| `/benchmarks` | [`BenchmarksPage.tsx`](frontend/src/pages/BenchmarksPage.tsx) | Hop-Complete Recall@6 comparison bars, E2E accuracy/cost/latency table, verified multi-hop showcase wins, dynamic error analysis, and HTTP/HydraDB load telemetry. |
+| `/benchmarks` | [`BenchmarksPage.tsx`](frontend/src/pages/BenchmarksPage.tsx) | Hop-Complete Recall@6 comparison bars, E2E accuracy/cost/latency table, verified multi-hop query pairs, dynamic error analysis, and HTTP/HydraDB load telemetry. |
 | `/explorer` | [`ExplorerPage.tsx`](frontend/src/pages/ExplorerPage.tsx) | 4-tab view: **Issuer Portfolios** (with retired `is_current=false` alerts), paginated **Filing Browser**, live **PDF / Text Ingest**, and **Developer Cypher & MCP** console. |
 | `/docs` | [`DocsPage.tsx`](frontend/src/pages/DocsPage.tsx) | Tabbed Architecture, Benchmark Results, Engineering Decisions, Go-To-Market, HydraDB Field Notes, and API/MCP reference. |
 | `/pitch` | [`PitchPage.tsx`](frontend/src/pages/PitchPage.tsx) | 9-slide keyboard & click deck in dark Vantage style covering problem, architecture flow, benchmark gains, and live CTAs. |
@@ -229,8 +229,8 @@ Implemented in [`kaya/api.py`](kaya/api.py):
 | `GET` | `/api/examples` | Curated multi-hop questions from `FinReflectKG-MultiHopQA` with gold sources. |
 | `POST` | `/api/query` | Executes `compare`, `kaya`, or `vector` arm (`question`, optional `as_of`, `mode`). |
 | `POST` | `/api/temporal-diff` | Compares historical `as_of` vs current HydraDB snapshots and lists invalidated (`is_current = false`) edges. |
-| `POST` | `/api/ingest` | Ingests raw filing text live into HydraDB (`contradiction="supersede"`) + `VectorIndex`. |
-| `POST` | `/api/ingest-file` | Multipart `.pdf` (`pypdf`), `.txt`, or `.md` live filing upload into HydraDB + `VectorIndex`. |
+| `POST` | `/api/ingest` | Ingests raw filing text (`ticker`, `fiscal_year`, `title`, `text`) live into HydraDB (`contradiction="supersede"`) + `VectorIndex`. |
+| `POST` | `/api/ingest-file` | Multipart `.pdf` (`pypdf`), `.txt`, or `.md` live filing upload (`file`, `ticker`, `fiscal_year`) into HydraDB + `VectorIndex`. |
 | `GET` | `/api/benchmarks` | Serves `eval/results/benchmark.json`, `baselines.json`, and `load.json`. |
 | `GET` | `/api/corpus` | Searches and paginates indexed/test 10-K chunks (`q`, `ticker`, `year`, `offset`, `limit`) plus `FIN_SCHEMA`. |
 | `POST` | `/api/cypher` | Guarded read-only OpenCypher query (`kaya/guard.py` blocks writes with HTTP 400). |

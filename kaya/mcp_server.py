@@ -1,4 +1,4 @@
-"""Read-only MCP server over Kaya's HydraDB 0.5.0 SEC 10-K graph (adapted from hydradb-oss-hack)."""
+"""Read-only MCP server over Kaya's HydraDB 0.5.0 SEC 10-K graph."""
 
 from __future__ import annotations
 

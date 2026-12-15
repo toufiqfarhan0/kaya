@@ -23,6 +23,10 @@ _SOURCE_TAG_RE = re.compile(r"\[([^\]]+#page_[^#\]]+#chunk_[^\]]+)\]")
 _SV_PREFIX_RE = re.compile(r"^(sv:[A-Za-z0-9_-]+)")
 _YEAR_RE = re.compile(r"\b(202[0-5])\b")
 
+_BOILERPLATE_ENTITIES: frozenset[str] = frozenset(
+    {"company", "the company", "corporation", "registrant", "issuer", "subsidiary", "partnership", "bank", "firm"}
+)
+
 # Standard public SEC issuer names -> tickers (domain vocabulary; plus dynamic discovery from ingested chunks).
 _ISSUER_NAME_TO_TICKER: dict[str, str] = {
     "apple": "AAPL",
@@ -44,6 +48,64 @@ _ISSUER_NAME_TO_TICKER: dict[str, str] = {
     "raytheon": "RTX",
     "texas instruments": "TXN",
 }
+
+_TICKER_TO_ISSUER_NAMES: dict[str, tuple[str, ...]] = {
+    tk: tuple(name for name, mapped_tk in _ISSUER_NAME_TO_TICKER.items() if mapped_tk == tk)
+    for tk in set(_ISSUER_NAME_TO_TICKER.values())
+}
+
+
+def _is_boilerplate(entity_id: str, name: str | None = None) -> bool:
+    """Return True if an entity ID or display name is a generic 10-K placeholder."""
+    suffix = entity_id.rsplit(":", 1)[-1].replace("-", " ").replace("_", " ").strip().lower()
+    if suffix in _BOILERPLATE_ENTITIES:
+        return True
+    if name:
+        clean_name = re.sub(r"[-_]+", " ", name).strip().lower()
+        if clean_name in _BOILERPLATE_ENTITIES:
+            return True
+    return False
+
+
+def _node_matches_tickers(
+    entity_id: str,
+    name: str | None,
+    tickers: set[str] | list[str] | tuple[str, ...],
+) -> bool:
+    """Check whether a node ID or display name references any ticker symbol or issuer alias."""
+    if not tickers:
+        return False
+    raw_text = f"{entity_id} {name or ''}"
+    upper_text = raw_text.upper()
+    norm_upper = re.sub(r"[^A-Z0-9]+", " ", upper_text)
+    norm_lower = norm_upper.lower()
+    for ticker in tickers:
+        t = ticker.upper()
+        pat_t = rf"(?<![A-Z0-9]){re.escape(t)}(?![A-Z0-9])"
+        if re.search(pat_t, upper_text) or re.search(pat_t, norm_upper):
+            return True
+        for alias in _TICKER_TO_ISSUER_NAMES.get(t, ()):
+            pat_a = rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])"
+            if re.search(pat_a, norm_lower):
+                return True
+    return False
+
+
+def _edge_matches_tickers(
+    edge: dict,
+    nodes_map: dict[str, dict],
+    tickers: set[str] | list[str] | tuple[str, ...],
+) -> bool:
+    """Check whether either endpoint of an edge contains a ticker symbol or issuer alias."""
+    if not tickers:
+        return False
+    from_id = edge.get("from", "")
+    to_id = edge.get("to", "")
+    return _node_matches_tickers(
+        from_id, nodes_map.get(from_id, {}).get("name"), tickers
+    ) or _node_matches_tickers(
+        to_id, nodes_map.get(to_id, {}).get("name"), tickers
+    )
 
 
 @dataclass(frozen=True)
@@ -122,6 +184,7 @@ class KayaGraphEngine:
         self._graph = make_selfgraph(self.settings, with_llm=False)
         self._sv_to_sid: dict[str, str] = {}
         self._tickers: set[str] = {c.ticker for c in self.chunks}
+        self._enc = None
 
     async def __aenter__(self) -> Self:
         await self._graph.__aenter__()
@@ -228,7 +291,7 @@ class KayaGraphEngine:
         as_of: str | None = None,
         depth: int = 3,
         k: int = 16,
-        budget_tokens: int = 4500,
+        budget_tokens: int = 4000,
         include_answerability: bool = False,
         include_historical_subwalks: bool = True,
         include_passage_fallback: bool = True,
@@ -384,23 +447,22 @@ class KayaGraphEngine:
             except (SelfGraphError, TimeoutError, OSError, RuntimeError) as exc:
                 logging.getLogger("kaya").debug("passage search fallback skipped: %s", exc)
 
-        # Deduplicate nodes, edges, and conflicts for UI + synthesis
-        nodes_map: dict[str, dict] = {}
-        edges_map: dict[str, dict] = {}
-        conflicts: list[dict] = []
-        seen_conflict_keys: set[tuple[str, str, str]] = set()
+        # Deduplicate nodes, edges, and conflicts for UI + synthesis, suppressing boilerplate and issuer bleed
+        raw_nodes_map: dict[str, dict] = {}
+        raw_edges_map: dict[str, dict] = {}
+        raw_res_conflicts = []
         for res in all_results:
             for ent in res.subgraph.entities:
-                if ent.id not in nodes_map:
-                    nodes_map[ent.id] = {
+                if ent.id not in raw_nodes_map:
+                    raw_nodes_map[ent.id] = {
                         "id": ent.id,
                         "name": ent.name,
                         "type": ent.type,
                         "aliases": list(ent.aliases or []),
                     }
             for rel in res.subgraph.relations:
-                if rel.id not in edges_map:
-                    edges_map[rel.id] = {
+                if rel.id not in raw_edges_map:
+                    raw_edges_map[rel.id] = {
                         "id": rel.id,
                         "from": rel.from_entity,
                         "type": rel.type,
@@ -410,20 +472,68 @@ class KayaGraphEngine:
                         "is_current": bool(rel.is_current),
                         "invalidated_at": str(rel.invalidated_at) if rel.invalidated_at else None,
                     }
-            for c in res.conflicts:
-                key = (c.endpoint, c.side, c.type)
-                if key not in seen_conflict_keys:
-                    seen_conflict_keys.add(key)
-                    conflicts.append(
-                        {
-                            "endpoint": c.endpoint,
-                            "side": c.side,
-                            "type": c.type,
-                            "relations": list(c.relations),
-                        }
-                    )
+            raw_res_conflicts.extend(res.conflicts)
 
-        # Surface HydraDB temporal supersessions attached to traversed subgraph entities
+        non_bp_edges = {
+            eid: e
+            for eid, e in raw_edges_map.items()
+            if not _is_boilerplate(e["from"], raw_nodes_map.get(e["from"], {}).get("name"))
+            and not _is_boilerplate(e["to"], raw_nodes_map.get(e["to"], {}).get("name"))
+        }
+        has_non_bp = bool(non_bp_edges)
+        filtered_edges = non_bp_edges if has_non_bp else raw_edges_map
+
+        other_tickers = (self._tickers | set(_ISSUER_NAME_TO_TICKER.values())) - set(matched_tickers)
+        has_clean_issuer_edges = False
+        if matched_tickers and filtered_edges:
+            matching_edges: list[dict] = []
+            neutral_edges: list[dict] = []
+            other_edges: list[dict] = []
+            for e in filtered_edges.values():
+                if _edge_matches_tickers(e, raw_nodes_map, matched_tickers):
+                    matching_edges.append(e)
+                elif _edge_matches_tickers(e, raw_nodes_map, other_tickers):
+                    other_edges.append(e)
+                else:
+                    neutral_edges.append(e)
+            if matching_edges or neutral_edges:
+                has_clean_issuer_edges = True
+                ordered_edges = matching_edges + neutral_edges
+            else:
+                ordered_edges = other_edges
+        else:
+            ordered_edges = list(filtered_edges.values())
+        edges_map: dict[str, dict] = {e["id"]: e for e in ordered_edges}
+
+        conflicts: list[dict] = []
+        seen_conflict_keys: set[tuple[str, str, str]] = set()
+        for c in raw_res_conflicts:
+            ep_name = raw_nodes_map.get(c.endpoint, {}).get("name")
+            side_name = raw_nodes_map.get(c.side, {}).get("name")
+            if has_non_bp and (_is_boilerplate(c.endpoint, ep_name) or _is_boilerplate(c.side, side_name)):
+                continue
+            if has_clean_issuer_edges:
+                matches_t = _node_matches_tickers(c.endpoint, ep_name, matched_tickers) or _node_matches_tickers(
+                    c.side, side_name, matched_tickers
+                )
+                matches_o = _node_matches_tickers(c.endpoint, ep_name, other_tickers) or _node_matches_tickers(
+                    c.side, side_name, other_tickers
+                )
+                if not matches_t and matches_o:
+                    continue
+            key = (c.endpoint, c.side, c.type)
+            if key not in seen_conflict_keys:
+                seen_conflict_keys.add(key)
+                conflicts.append(
+                    {
+                        "endpoint": c.endpoint,
+                        "side": c.side,
+                        "type": c.type,
+                        "relations": list(c.relations),
+                    }
+                )
+
+        # Surface HydraDB temporal supersessions attached to retained subgraph entities
         for edge in edges_map.values():
             if not edge["is_current"]:
                 key = (edge["from"], edge["to"], f"SUPERSEDED:{edge['type']}")
@@ -441,13 +551,39 @@ class KayaGraphEngine:
 
         # Collect path between distinct seed entities across arms, falling back to connected subgraph chain
         path_steps: list[dict] = []
-        seen_seed_ids: list[str] = []
+        raw_seed_ids: list[str] = []
         for res in (primary, lexical_res, *company_results):
             if res is None:
                 continue
             for seed in res.seeds:
-                if seed.id not in seen_seed_ids:
-                    seen_seed_ids.append(seed.id)
+                if seed.id not in raw_seed_ids:
+                    raw_seed_ids.append(seed.id)
+        non_bp_seeds = [
+            sid_ent
+            for sid_ent in raw_seed_ids
+            if not _is_boilerplate(sid_ent, raw_nodes_map.get(sid_ent, {}).get("name"))
+        ]
+        candidate_seeds = non_bp_seeds if non_bp_seeds else raw_seed_ids
+        if matched_tickers and candidate_seeds:
+            matched_seeds = [
+                s for s in candidate_seeds if _node_matches_tickers(s, raw_nodes_map.get(s, {}).get("name"), matched_tickers)
+            ]
+            neutral_seeds = [
+                s
+                for s in candidate_seeds
+                if not _node_matches_tickers(s, raw_nodes_map.get(s, {}).get("name"), matched_tickers)
+                and not _node_matches_tickers(s, raw_nodes_map.get(s, {}).get("name"), other_tickers)
+            ]
+            other_seeds = [
+                s
+                for s in candidate_seeds
+                if not _node_matches_tickers(s, raw_nodes_map.get(s, {}).get("name"), matched_tickers)
+                and _node_matches_tickers(s, raw_nodes_map.get(s, {}).get("name"), other_tickers)
+            ]
+            seen_seed_ids = (matched_seeds + neutral_seeds) if (matched_seeds or neutral_seeds) else other_seeds
+        else:
+            seen_seed_ids = candidate_seeds
+
         if include_path and len(seen_seed_ids) >= 2:
             for second_id in seen_seed_ids[1:2]:
                 try:
@@ -461,24 +597,46 @@ class KayaGraphEngine:
                         timeout=4.0,
                     )
                     if pr.found and pr.steps:
+                        candidate_steps: list[dict] = []
+                        path_polluted = False
                         for step in pr.steps:
-                            ent_id = step.relation.to_entity if step.relation else ""
+                            from_id = step.relation.from_entity if step.relation else ""
+                            to_id = step.relation.to_entity if step.relation else ""
                             ent_name = (
                                 step.entity.name
                                 if step.entity and step.entity.name
-                                else nodes_map.get(ent_id, {}).get("name", ent_id)
+                                else raw_nodes_map.get(to_id, {}).get("name", to_id)
                             )
-                            path_steps.append(
+                            from_name = raw_nodes_map.get(from_id, {}).get("name")
+                            if has_non_bp and (_is_boilerplate(from_id, from_name) or _is_boilerplate(to_id, ent_name)):
+                                path_polluted = True
+                                break
+                            if has_clean_issuer_edges:
+                                step_edge = {"from": from_id, "to": to_id}
+                                step_nodes = {
+                                    from_id: {"name": from_name or ""},
+                                    to_id: {"name": ent_name or ""},
+                                }
+                                if not _edge_matches_tickers(
+                                    step_edge, step_nodes, matched_tickers
+                                ) and _edge_matches_tickers(step_edge, step_nodes, other_tickers):
+                                    path_polluted = True
+                                    break
+                            candidate_steps.append(
                                 {
-                                    "from_id": step.relation.from_entity if step.relation else "",
+                                    "from_id": from_id,
                                     "relation": step.relation.type if step.relation else "",
-                                    "to_id": step.relation.to_entity if step.relation else "",
+                                    "to_id": to_id,
                                     "entity_name": ent_name,
-                                    "event_time": str(step.relation.event_time) if step.relation and step.relation.event_time else None,
+                                    "event_time": str(step.relation.event_time)
+                                    if step.relation and step.relation.event_time
+                                    else None,
                                     "is_current": step.relation.is_current if step.relation else True,
                                 }
                             )
-                        break
+                        if candidate_steps and not path_polluted:
+                            path_steps = candidate_steps
+                            break
                 except (SelfGraphError, TimeoutError, OSError, RuntimeError) as exc:
                     logging.getLogger("kaya").debug("find_path skipped: %s", exc)
 
@@ -487,6 +645,7 @@ class KayaGraphEngine:
             prioritized_edges = sorted(
                 edges_map.values(),
                 key=lambda e: (
+                    int(_edge_matches_tickers(e, raw_nodes_map, matched_tickers)) if matched_tickers else 0,
                     int(e["from"] in seed_set or e["to"] in seed_set),
                     int(not e["is_current"]),
                 ),
@@ -498,11 +657,40 @@ class KayaGraphEngine:
                         "from_id": e["from"],
                         "relation": e["type"],
                         "to_id": e["to"],
-                        "entity_name": nodes_map.get(e["to"], {}).get("name", e["to"]),
+                        "entity_name": raw_nodes_map.get(e["to"], {}).get("name", e["to"]),
                         "event_time": e["event_time"],
                         "is_current": e["is_current"],
                     }
                 )
+
+        retained_node_ids: set[str] = set()
+        for e in edges_map.values():
+            retained_node_ids.add(e["from"])
+            retained_node_ids.add(e["to"])
+        for sid_ent in seen_seed_ids:
+            ent_info = raw_nodes_map.get(sid_ent)
+            if (
+                ent_info
+                and not _is_boilerplate(sid_ent, ent_info.get("name"))
+                and (not matched_tickers or _node_matches_tickers(sid_ent, ent_info.get("name"), matched_tickers))
+            ):
+                retained_node_ids.add(sid_ent)
+        for ps in path_steps:
+            if ps.get("from_id") and ps["from_id"] in raw_nodes_map:
+                retained_node_ids.add(ps["from_id"])
+            if ps.get("to_id") and ps["to_id"] in raw_nodes_map:
+                retained_node_ids.add(ps["to_id"])
+
+        if retained_node_ids:
+            nodes_map: dict[str, dict] = {
+                nid: ent for nid, ent in raw_nodes_map.items() if nid in retained_node_ids
+            }
+        else:
+            nodes_map = {
+                nid: ent
+                for nid, ent in raw_nodes_map.items()
+                if not _is_boilerplate(nid, ent.get("name"))
+            } or raw_nodes_map
 
         # Build clean, source-grounded context fitting all top-6 sources + graph paths inside token parity cap.
         sources: list[dict] = []
@@ -551,11 +739,21 @@ class KayaGraphEngine:
             else:
                 verdict = "not_answerable"
 
+        context_text = "\n\n".join(context_parts)
+        if not low_mem and budget_tokens > 0:
+            if self._enc is None:
+                import tiktoken
+
+                self._enc = tiktoken.get_encoding("o200k_base")
+            toks = self._enc.encode(context_text)
+            if len(toks) > budget_tokens:
+                context_text = self._enc.decode(toks[:budget_tokens])
+
         retrieval_ms = (time.perf_counter() - t0) * 1000.0
         return GraphQueryResult(
             answerability=verdict,
             missing_terms=missing_terms,
-            context="\n\n".join(context_parts),
+            context=context_text,
             retrieved_source_ids=tuple(sids),
             sources=sources,
             nodes=list(nodes_map.values()),

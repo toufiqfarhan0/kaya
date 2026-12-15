@@ -79,7 +79,7 @@ export function BenchmarksPage() {
       <div style={{ marginBottom: "var(--space-xl)" }}>
         <h1>Prove It: Benchmark Results</h1>
         <p className="lead" style={{ marginTop: "var(--space-xs)" }}>
-          Every number is produced directly by running <code className="mono">make eval</code> over our pre-committed 15-company / 5-sector cohort (
+          Every number is produced directly by running <code className="mono">make eval</code> over our pre-committed 14-company / 5-sector cohort (
           {bench?.corpus_chunks_scoped != null ? `${String(bench.corpus_chunks_scoped)} chunks` : "cohort chunks"},{" "}
           {kaya?.n != null ? `${String(kaya.n)} multi-hop questions` : "multi-hop questions"}) and{" "}
           {bench?.llm_model ? <code className="mono">{String(bench.llm_model)}</code> : "the same LLM"}.

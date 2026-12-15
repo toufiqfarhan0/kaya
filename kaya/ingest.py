@@ -168,8 +168,8 @@ async def ingest_live_chunks(
     graph = make_selfgraph(
         s,
         with_llm=True,
-        entities_model="gemini-3.5-flash-lite",
-        relations_model="gemini-3.1-flash-lite",
+        entities_model=s.llm_model,
+        relations_model=getattr(s, "relations_model", s.llm_model),
     )
     nodes_out: list[dict] = []
     edges_out: list[dict] = []
@@ -278,8 +278,8 @@ async def _ingest_slice(
     graph = make_selfgraph(
         settings,
         with_llm=True,
-        entities_model="gemini-3.5-flash-lite",
-        relations_model="gemini-3.1-flash-lite",
+        entities_model=settings.llm_model,
+        relations_model=getattr(settings, "relations_model", settings.llm_model),
     )
 
     entities_added = 0
@@ -437,7 +437,7 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=0, help="Ingest first N pending chunks (0 = all pending)")
     parser.add_argument("--pace-seconds", type=float, default=5.2, help="Per-key pacing (~11.5 RPM < 15 RPM limit)")
     parser.add_argument("--reset-progress", action="store_true")
-    parser.add_argument("--all-corpus", action="store_true", help="Ingest all 826 chunks instead of 15-company cohort")
+    parser.add_argument("--all-corpus", action="store_true", help="Ingest all 826 chunks instead of 14-company cohort")
     parser.add_argument("--key-index", type=int, default=0)
     parser.add_argument("--single-key", action="store_true", help="Disable dual-key parallel ingestion")
     args = parser.parse_args()

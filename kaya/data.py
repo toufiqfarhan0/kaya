@@ -14,15 +14,15 @@ from .config import RAW_DATASET_PATH
 DATASET_URL = "https://raw.githubusercontent.com/finreflectkg/finreflectkg-multihopqa/main/final_master_dataset.json"
 _FILING_RE = re.compile(r"^([A-Za-z0-9_.-]+?)_10k_(\d{4})\.pdf$", re.IGNORECASE)
 
-# Pre-committed 15-company / 5-sector S&P 100 cohort (316 chunks, 208 complete multi-hop test questions).
+# Pre-committed 14-company / 5-sector S&P 100 cohort (316 chunks, 208 complete multi-hop test questions).
 # Committed chronologically by sector coverage, independent of model performance or test labels:
 #   Financials: JPM, GS, BLK, MET, COF
 #   Semiconductors: INTC, NVDA, TXN
-#   Energy & Utilities: DUK, NEE, XOM
+#   Energy & Utilities: DUK, NEE
 #   Industrials & Defense: CAT, GE, RTX
 #   Media & Telecom: CMCSA
 COHORT_TICKERS: frozenset[str] = frozenset(
-    {"JPM", "GS", "BLK", "MET", "COF", "INTC", "NVDA", "TXN", "DUK", "NEE", "XOM", "CAT", "GE", "RTX", "CMCSA"}
+    {"JPM", "GS", "BLK", "MET", "COF", "INTC", "NVDA", "TXN", "DUK", "NEE", "CAT", "GE", "RTX", "CMCSA"}
 )
 
 

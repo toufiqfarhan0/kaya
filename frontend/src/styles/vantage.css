@@ -1623,7 +1623,7 @@ code {
   }
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 60rem) {
   .nav {
     height: auto;
     padding-block: var(--space-sm);

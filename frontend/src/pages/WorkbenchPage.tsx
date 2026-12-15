@@ -65,6 +65,55 @@ function downloadBlob(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
+function isPipeTableLine(line: string): boolean {
+  const trimmed = line.trim();
+  return trimmed.startsWith("|") && trimmed.includes("|", 1);
+}
+
+function isPipeSeparatorLine(line: string): boolean {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  if (!trimmed) return false;
+  return trimmed.split("|").every((cell) => /^:?-{2,}:?$/.test(cell.trim()) || cell.trim() === "");
+}
+
+function buildCollapsedPreview(text: string, maxChars = 540): string {
+  if (text.length <= maxChars) return text;
+  let cut = text.slice(0, maxChars);
+  const lastNl = cut.lastIndexOf("\n");
+  if (lastNl > 200) {
+    cut = cut.slice(0, lastNl);
+  }
+
+  const lines = cut.split("\n");
+  while (lines.length > 0) {
+    const tail = lines[lines.length - 1].trim();
+    if (!tail || /^\|[\s|:-]*$/.test(tail) || (tail.startsWith("|") && !tail.endsWith("|"))) {
+      lines.pop();
+    } else {
+      break;
+    }
+  }
+
+  let tableStart = lines.length;
+  while (tableStart > 0 && isPipeTableLine(lines[tableStart - 1])) {
+    tableStart -= 1;
+  }
+  if (tableStart < lines.length && tableStart > 0) {
+    const trailingTable = lines.slice(tableStart);
+    const hasDataRow = trailingTable.some((l, idx) => idx > 0 && !isPipeSeparatorLine(l));
+    const prefixText = lines.slice(0, tableStart).join("\n").trim();
+    if (!hasDataRow && prefixText.length >= 80) {
+      lines.length = tableStart;
+      while (lines.length > 0 && !lines[lines.length - 1].trim()) {
+        lines.pop();
+      }
+    }
+  }
+
+  const cleaned = lines.join("\n").trimEnd();
+  return cleaned ? `${cleaned}\n…` : `${cut.trimEnd()}\n…`;
+}
+
 function buildMemoMarkdown(res: QueryResult): string {
   const k = res.kaya;
   if (!k) return `# Kaya Diligence Memo\n\nQuestion: ${res.question}\n`;
@@ -141,19 +190,38 @@ export function WorkbenchPage() {
 
   const sourceRefs = useRef<Record<number, HTMLElement | null>>({});
   const autoranRef = useRef(false);
+  const userTouchedRef = useRef(false);
+  const lastAppliedQRef = useRef<string | null>(searchParams.get("q"));
 
   useEffect(() => {
+    let active = true;
     fetchExamples(8)
       .then((d) => {
+        if (!active) return;
         setExamples(d.examples);
-        if (d.examples.length > 0 && !searchParams.get("q")) {
-          setSelectedExample(d.examples[0]);
-          setQuestion(d.examples[0].question);
+        if (d.examples.length > 0 && !userTouchedRef.current && !searchParams.get("q")) {
+          setQuestion((prev) => (prev.trim() ? prev : d.examples[0].question));
+          setSelectedExample((prev) => prev ?? d.examples[0]);
         }
       })
       .catch(() => {
-        setExamples([]);
+        if (active) setExamples([]);
       });
+    return () => {
+      active = false;
+    };
+    // Load preset examples once on mount; URL changes must not reset user edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const qParam = searchParams.get("q");
+    if (qParam && qParam !== lastAppliedQRef.current) {
+      lastAppliedQRef.current = qParam;
+      userTouchedRef.current = true;
+      setSelectedExample(null);
+      setQuestion(qParam);
+    }
   }, [searchParams]);
 
   const executeQuery = useCallback(
@@ -195,6 +263,7 @@ export function WorkbenchPage() {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    userTouchedRef.current = true;
     const nextParams = new URLSearchParams();
     nextParams.set("mode", mode);
     if (asOf) nextParams.set("as_of", asOf);
@@ -300,6 +369,7 @@ export function WorkbenchPage() {
           className="v-textarea"
           value={question}
           onChange={(e) => {
+            userTouchedRef.current = true;
             setQuestion(e.target.value);
             if (selectedExample && e.target.value !== selectedExample.question) {
               setSelectedExample(null);
@@ -315,6 +385,7 @@ export function WorkbenchPage() {
               type="button"
               className={`v-pill ${selectedExample?.question_id === ex.question_id ? "v-pill--active" : ""}`}
               onClick={() => {
+                userTouchedRef.current = true;
                 setSelectedExample(ex);
                 setQuestion(ex.question);
               }}
@@ -400,6 +471,7 @@ export function WorkbenchPage() {
                 className="v-pill"
                 style={{ maxWidth: "min(320px, 100%)" }}
                 onClick={() => {
+                  userTouchedRef.current = true;
                   setSelectedExample(null);
                   setQuestion(h.question);
                   setMode(h.mode);
@@ -470,7 +542,7 @@ export function WorkbenchPage() {
                   {diffResult.delta.hydradb_invalidated_relations.map((rel, idx) => (
                     <div key={`inv-${idx}`} className="v-well" style={{ padding: "var(--space-sm)" }}>
                       <div className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-ink)" }}>
-                        {humanNameFor(rel.from_entity)} -[{rel.relation}]-&gt; {humanNameFor(rel.to_entity)}
+                        {rel.from_name || humanNameFor(rel.from_entity)} -[{rel.relation}]-&gt; {rel.to_name || humanNameFor(rel.to_entity)}
                       </div>
                       <div className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--color-muted)", marginTop: "2px" }}>
                         Filed: {rel.event_time?.slice(0, 10) || "—"} | Superseded: {rel.invalidated_at?.slice(0, 10) || "retired"}
@@ -489,9 +561,9 @@ export function WorkbenchPage() {
                     SNAPSHOT A ({diffResult.earlier_as_of.slice(0, 10)})
                   </strong>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-xs)", marginTop: "4px" }}>
-                    {diffResult.earlier.sources.map((s) => (
-                      <span key={s.source_id} className="tag mono">
-                        {s.source_file} ({s.page_id})
+                    {diffResult.earlier.sources.map((s, idx) => (
+                      <span key={s.source_id || `a-${idx}`} className="tag mono">
+                        A#{s.n || idx + 1} · {s.source_file} ({s.page_id}, FY{s.fiscal_year})
                       </span>
                     ))}
                   </div>
@@ -501,9 +573,9 @@ export function WorkbenchPage() {
                     SNAPSHOT B ({diffResult.later_as_of === "current" ? "CURRENT" : diffResult.later_as_of.slice(0, 10)})
                   </strong>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-xs)", marginTop: "4px" }}>
-                    {diffResult.later.sources.map((s) => (
-                      <span key={s.source_id} className="tag tag--found mono">
-                        {s.source_file} ({s.page_id})
+                    {diffResult.later.sources.map((s, idx) => (
+                      <span key={s.source_id || `b-${idx}`} className="tag tag--found mono">
+                        B#{s.n || idx + 1} · {s.source_file} ({s.page_id}, FY{s.fiscal_year})
                       </span>
                     ))}
                   </div>
@@ -648,14 +720,7 @@ export function WorkbenchPage() {
                   <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-md)" }}>
                     {result.kaya.sources.map((src) => {
                       const isExpanded = Boolean(expandedSources[src.source_id]) || activeCitation === src.n;
-                      let previewText = src.text;
-                      if (!isExpanded && src.text.length > 540) {
-                        let cut = src.text.slice(0, 540);
-                        const lastNl = cut.lastIndexOf("\n");
-                        if (lastNl > 240) cut = cut.slice(0, lastNl);
-                        cut = cut.replace(/\n\|[\s|:-]*$/m, "");
-                        previewText = `${cut.trimEnd()}\n…`;
-                      }
+                      const previewText = isExpanded ? src.text : buildCollapsedPreview(src.text);
                       const isActive = activeCitation === src.n;
                       return (
                         <article

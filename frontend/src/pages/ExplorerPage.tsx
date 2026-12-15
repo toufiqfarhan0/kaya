@@ -155,7 +155,7 @@ export function ExplorerPage() {
 
   return (
     <div className="container page-section">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "var(--space-md)", marginBottom: "var(--space-xl)" }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--space-md)", marginBottom: "var(--space-xl)" }}>
         <div>
           <h1>Portfolios, Filings &amp; Live Ingest</h1>
           <p className="lead" style={{ marginTop: "var(--space-xs)" }}>
@@ -188,11 +188,11 @@ export function ExplorerPage() {
       {/* TAB 1: ISSUER PORTFOLIOS & SUPERSEDED RISK MONITOR */}
       {tab === "portfolio" && (
         <section>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-md)", marginBottom: "var(--space-lg)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-md)", marginBottom: "var(--space-lg)", minHeight: "48px" }}>
             <h2>Tracked Issuers &amp; Temporal Contradictions ({issuers.length})</h2>
             <select
               className="v-select"
-              style={{ width: "auto" }}
+              style={{ width: "auto", minWidth: "220px" }}
               value={selectedIssuer}
               onChange={(e) => setSelectedIssuer(e.target.value)}
               aria-label="Filter issuers"
@@ -207,7 +207,12 @@ export function ExplorerPage() {
           </div>
           {portErr && <p style={{ color: "var(--color-error)", marginBottom: "var(--space-md)" }}>{portErr}</p>}
 
-          <div className="two-col">
+          <div className="two-col" style={{ minHeight: issuers.length === 0 && !portErr ? "960px" : undefined }}>
+            {issuers.length === 0 && !portErr && (
+              Array.from({ length: 6 }).map((_, idx) => (
+                <div key={`skel-${idx}`} className="v-card" style={{ minHeight: "176px", opacity: 0.45 }} aria-hidden="true" />
+              ))
+            )}
             {shownIssuers.slice(0, 24).map((iss) => (
               <article key={iss.ticker} className="v-card ticks">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-xs)", marginBottom: "var(--space-sm)" }}>

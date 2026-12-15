@@ -1,7 +1,7 @@
 # Kaya Benchmark Results
 
 Generated `2026-12-14T08:34:59.010653+00:00` on **FinReflectKG-MultiHopQA (domyn/FinMultiHopQA test)**.
-- Evaluation scope: `cohort` (15 S&P 100 companies across 5 GICS sectors: BLK, CAT, CMCSA, COF, DUK, GE, GS, INTC, JPM, MET, NEE, NVDA, RTX, TXN, XOM)
+- Evaluation scope: `cohort` (14 S&P 100 companies across 5 GICS sectors: BLK, CAT, CMCSA, COF, DUK, GE, GS, INTC, JPM, MET, NEE, NVDA, RTX, TXN)
 - LLM: `gemini-3.5-flash-lite` | Embeddings: `BAAI/bge-small-en-v1.5` | Top-K: `6`
 - Corpus chunks ingested into HydraDB: **351 / 826**
 

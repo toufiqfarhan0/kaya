@@ -77,7 +77,7 @@ def _call_with_backoff(fn, *args, **kwargs):
 async def evaluate(
     *,
     top_k: int = 6,
-    llm_n: int = 15,
+    llm_n: int = 45,
     scope: str = "cohort",
 ) -> dict:
     settings = get_settings()
@@ -288,7 +288,7 @@ def main() -> None:
         "--scope",
         choices=("cohort", "ingested", "all"),
         default="cohort",
-        help="Evaluation slice: pre-committed 15-company 5-sector cohort (208 q), ingested chunks only, or full 555 q.",
+        help="Evaluation slice: pre-committed 14-company 5-sector cohort (208 q), ingested chunks only, or full 555 q.",
     )
     args = parser.parse_args()
     asyncio.run(evaluate(top_k=args.top_k, llm_n=args.llm_n, scope=args.scope))

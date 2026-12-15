@@ -28,8 +28,8 @@ def test_parse_filing_meta_extracts_ticker_and_year() -> None:
 
 
 def test_cohort_tickers_diversity_and_filter() -> None:
-    assert len(COHORT_TICKERS) == 15
-    assert "GS" in COHORT_TICKERS and "NVDA" in COHORT_TICKERS and "XOM" in COHORT_TICKERS
+    assert len(COHORT_TICKERS) == 14
+    assert "GS" in COHORT_TICKERS and "NVDA" in COHORT_TICKERS and "XOM" not in COHORT_TICKERS
     chunks, questions, _ = load_benchmark()
     cohort_chunks, cohort_questions = filter_cohort(chunks, questions)
     assert len(cohort_chunks) == 316
